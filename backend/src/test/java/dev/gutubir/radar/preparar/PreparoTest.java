@@ -1,0 +1,79 @@
+package dev.gutubir.radar.preparar;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.gutubir.radar.ia.ClienteClaude;
+import dev.gutubir.radar.perfil.Perfil;
+import dev.gutubir.radar.perfil.PerfilLoader;
+import dev.gutubir.radar.tech.DicionarioTech;
+import dev.gutubir.radar.vaga.Vaga;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class PreparoTest {
+
+    Perfil perfil = PerfilLoader.carregar(Path.of("../perfil.yaml"));
+    DicionarioTech dic = new DicionarioTech();
+    ChecagemVerdade checagem = new ChecagemVerdade(dic);
+    ClienteClaude semIa = ClienteClaude.desligado();
+
+    Vaga vagaJava = Vaga.nova("gupy", "Desenvolvedor Java Júnior", "ACME", "", "", "remoto", "https://acme.gupy.io/job/1",
+            "Sobre a ACME: fazemos software de logística.\nRequisitos:\n- Java\n- Spring Boot\n- PostgreSQL\n"
+                    + "Diferenciais:\n- Docker",
+            null).comClassificacao(List.of("Java", "Spring Boot", "PostgreSQL"), List.of("Docker"), null, List.of());
+
+    @Test
+    void checagemAchaTecnologiaForaDoPerfil() {
+        assertThat(checagem.verificar("Experiência com Java, Kubernetes e React", perfil))
+                .containsExactly("Kubernetes");
+        assertThat(checagem.verificar("Java, Spring Boot e Python", perfil)).isEmpty();
+    }
+
+    @Test
+    void curriculoDeterministicoPriorizaOQueAVagaPede() {
+        CurriculoAdaptado cv = new MontadorCurriculo(semIa, checagem).montar(perfil, vagaJava);
+
+        List<String> nomes = cv.habilidades().stream().map(CurriculoAdaptado.Habilidade::nome).toList();
+        assertThat(nomes.indexOf("Java")).isLessThan(nomes.indexOf("Python"));
+        assertThat(nomes.indexOf("Spring Boot")).isLessThan(nomes.indexOf("Python"));
+        assertThat(cv.projetos().get(0).nome()).isEqualTo("Controle de Estoque");
+        assertThat(cv.avisos()).isEmpty();
+        assertThat(cv.usouIa()).isFalse();
+    }
+
+    @Test
+    void textoDaIaComTecnologiaInventadaEhDescartado() {
+        ClienteClaude falsa = ClienteClaude.fixo("""
+                {"resumo": "Dev com experiência em Java, Spring Boot e Kubernetes.",
+                 "experiencias": {"0": ["Atendimento a usuários com Java"]},
+                 "projetos": {"0": "API REST em Java com PostgreSQL e Docker."}}
+                """);
+        CurriculoAdaptado cv = new MontadorCurriculo(falsa, checagem).montar(perfil, vagaJava);
+
+        assertThat(cv.resumo()).doesNotContain("Kubernetes").isEqualTo(perfil.resumo());
+        assertThat(cv.avisos()).anyMatch(a -> a.contains("Kubernetes"));
+        assertThat(cv.projetos().get(0).descricao()).isEqualTo("API REST em Java com PostgreSQL e Docker.");
+        assertThat(cv.usouIa()).isTrue();
+    }
+
+    @Test
+    void pdfEhGerado() {
+        CurriculoAdaptado cv = new MontadorCurriculo(semIa, checagem).montar(perfil, vagaJava);
+        byte[] pdf = new RenderizadorPdf().gerar(cv);
+        assertThat(new String(pdf, 0, 4, StandardCharsets.ISO_8859_1)).isEqualTo("%PDF");
+        assertThat(pdf.length).isGreaterThan(2000);
+    }
+
+    @Test
+    void semIaRespostasMarcamOQueFalta() {
+        List<Resposta> rs = new EscritorRespostas(semIa, checagem).padrao(perfil, vagaJava);
+        Resposta salario = rs.stream().filter(r -> r.pergunta().toLowerCase().contains("salar")).findFirst()
+                .orElseThrow();
+        assertThat(salario.texto()).contains("[COMPLETAR");
+        Resposta empresa = rs.stream().filter(r -> r.pergunta().contains("trabalhar na ACME")).findFirst()
+                .orElseThrow();
+        assertThat(empresa.texto()).contains("ACME");
+    }
+}

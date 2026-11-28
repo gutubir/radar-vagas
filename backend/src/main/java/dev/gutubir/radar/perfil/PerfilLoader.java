@@ -15,4 +15,9 @@ public final class PerfilLoader {
     public static Perfil carregar(Path arquivo) {
         return YAML.readValue(arquivo.toFile(), Perfil.class);
     }
+
+    /** O perfil em YAML, para mandar como contexto para a IA. */
+    public static String paraYaml(Perfil perfil) {
+        return YAML.writeValueAsString(perfil);
+    }
 }

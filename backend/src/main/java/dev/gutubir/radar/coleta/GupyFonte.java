@@ -36,8 +36,16 @@ public class GupyFonte implements FonteVagas {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Pattern CONFIDENCIAL = Pattern.compile("^(empresa\\s+)?confidencial$", Pattern.CASE_INSENSITIVE);
 
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
-            .followRedirects(HttpClient.Redirect.NORMAL).build();
+    /** Criado na primeira busca: em alguns ambientes o HttpClient falha ao iniciar, e isso não deve derrubar o app. */
+    private HttpClient http;
+
+    private synchronized HttpClient http() {
+        if (http == null) {
+            http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
+                    .followRedirects(HttpClient.Redirect.NORMAL).build();
+        }
+        return http;
+    }
 
     @Override
     public String nome() {
@@ -52,7 +60,7 @@ public class GupyFonte implements FonteVagas {
                 HttpRequest req = HttpRequest.newBuilder(urlBusca(termo, pagina * LIMITE))
                         .timeout(Duration.ofSeconds(30)).header("Accept", "application/json")
                         .header("User-Agent", "radar-vagas/0.1 (uso pessoal)").GET().build();
-                HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                HttpResponse<String> resp = http().send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 if (resp.statusCode() != 200) {
                     throw new IOException("Gupy respondeu HTTP " + resp.statusCode() + " para \"" + termo + "\"");
                 }
