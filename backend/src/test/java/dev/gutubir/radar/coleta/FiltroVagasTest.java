@@ -71,4 +71,14 @@ class FiltroVagasTest {
                 "We are looking for a junior developer to join our team. You will work with the product team and"
                         + " you should have experience with Java and the cloud."))).isFalse();
     }
+
+    @Test
+    void moradiaOlhaSoOLugarLogoDepois() {
+        assertThat(filtro.aceita(v("Desenvolvedor Júnior", "", "remoto",
+                "Necessário residir em São Paulo. Trabalhamos com scrum."))).isFalse();
+        assertThat(filtro.aceita(v("Desenvolvedor Júnior", "", "remoto",
+                "Necessário residir em SP; empresa com atuação em todo o Brasil."))).isFalse();
+        assertThat(filtro.aceita(v("Desenvolvedor Júnior", "", "remoto",
+                "Necessário residir em Santa Catarina."))).isTrue();
+    }
 }

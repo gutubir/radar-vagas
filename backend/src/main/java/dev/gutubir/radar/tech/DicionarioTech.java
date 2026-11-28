@@ -2,6 +2,7 @@ package dev.gutubir.radar.tech;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -22,12 +23,15 @@ public class DicionarioTech {
     public DicionarioTech() {
         // canônico -> alternativas (regex, sem as bordas)
         add("Java", "java(?!\\s*script)");
-        add("Spring Boot", "spring\\s*boot", "spring\\s*framework", "spring(?!\\s*(boot|framework))");
+        add("Spring Boot", "spring\\s*boot", "spring\\s*(framework|mvc|data|security|cloud|batch|webflux)");
+        contextual("Spring Boot", "spring", "Java", "Kotlin");
         add("Kotlin", "kotlin");
         add("JavaScript", "javascript", "js", "ecmascript", "es6");
         add("TypeScript", "typescript");
-        add("Node.js", "node\\.?js", "node");
-        add("Express", "express\\.?js", "express(?=\\s*(e|,|/|\\)|$))");
+        add("Node.js", "node\\.?js");
+        contextual("Node.js", "node", "JavaScript", "TypeScript", "Express");
+        add("Express", "express\\.?js");
+        contextual("Express", "express", "Node.js");
         add("NestJS", "nest\\.?js");
         add("React", "react(?!\\s*native)", "react\\.?js");
         add("React Native", "react\\s*native");
@@ -56,7 +60,8 @@ public class DicionarioTech {
         add("C++", "c\\+\\+");
         add("Flutter", "flutter");
         add("Dart", "dart");
-        add("Swift", "swift");
+        add("iOS", "ios", "swiftui", "xcode");
+        contextual("Swift", "swift", "iOS");
         add("SQL", "sql(?!\\s*server)");
         add("PostgreSQL", "postgre\\s*sql", "postgres");
         add("MySQL", "mysql");
@@ -74,7 +79,7 @@ public class DicionarioTech {
         add("GitLab", "gitlab");
         add("CI/CD", "ci\\s*/\\s*cd", "pipelines?\\s*de\\s*ci");
         add("Linux", "linux");
-        add("REST", "rest(ful)?(?=\\s*(api|apis|,|/|e\\s|$))", "apis?\\s*rest(ful)?");
+        add("REST", "restful", "rest(?=\\s*(api|apis|,|/|\\)|$))", "apis?\\s*rest(ful)?");
         add("GraphQL", "graphql");
         add("Microsserviços", "micro\\s*servi[cç]os?", "microservices?");
         add("Kafka", "kafka");
@@ -89,13 +94,28 @@ public class DicionarioTech {
         add("UiPath", "ui\\s*path");
         // "Go" sozinho só em maiúscula, para não pegar o verbo em inglês
         padroes.put("Go", Pattern.compile(
-                "(?i:" + ANTES + "golang" + DEPOIS + ")|(?<![\\p{L}\\p{N}])Go(?![\\p{L}\\p{N}!])"));
+                "(?i:" + ANTES + "golang" + DEPOIS + ")|(?<![\\p{L}\\p{N}])Go(?![\\p{L}\\p{N}!-])"));
     }
 
     private void add(String canonica, String... alternativas) {
-        String alt = String.join("|", alternativas);
-        padroes.put(canonica, Pattern.compile(ANTES + "(?:" + alt + ")" + DEPOIS,
-                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
+        padroes.put(canonica, padrao(String.join("|", alternativas)));
+    }
+
+    /**
+     * Palavra ambígua em português ("spring", "express", "node", "swift"): só conta se o texto também cita
+     * alguma das tecnologias companheiras (ex.: "spring" só vira Spring Boot numa vaga que cita Java).
+     */
+    private void contextual(String canonica, String palavra, String... companheiras) {
+        ambiguas.put(canonica, new Ambigua(padrao(palavra), List.of(companheiras)));
+    }
+
+    private record Ambigua(Pattern palavra, List<String> companheiras) {}
+
+    private final Map<String, Ambigua> ambiguas = new LinkedHashMap<>();
+
+    private static Pattern padrao(String alternativas) {
+        return Pattern.compile(ANTES + "(?:" + alternativas + ")" + DEPOIS,
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
     /** Tecnologias citadas no texto, na ordem do dicionário. */
@@ -109,10 +129,47 @@ public class DicionarioTech {
                 achadas.add(nome);
             }
         });
+        boolean mudou = true;
+        while (mudou) {
+            mudou = false;
+            for (var e : ambiguas.entrySet()) {
+                Ambigua a = e.getValue();
+                if (!achadas.contains(e.getKey()) && a.companheiras().stream().anyMatch(achadas::contains)
+                        && a.palavra().matcher(texto).find()) {
+                    achadas.add(e.getKey());
+                    mudou = true;
+                }
+            }
+        }
         return achadas;
     }
 
     public Set<String> todas() {
-        return padroes.keySet();
+        Set<String> t = new LinkedHashSet<>(padroes.keySet());
+        t.addAll(ambiguas.keySet());
+        return t;
+    }
+
+    /** O nome canônico para um nome escrito no perfil ("Postgres" -> "PostgreSQL"), ou o próprio nome se não conhece. */
+    public String canonizar(String nome) {
+        for (String c : todas()) {
+            if (c.equalsIgnoreCase(nome.strip())) {
+                return c;
+            }
+        }
+        Set<String> achadas = canonicas(nome);
+        if (achadas.isEmpty()) {
+            // palavras ambíguas sozinhas: no perfil, "Spring" quer dizer Spring Boot
+            for (var e : ambiguas.entrySet()) {
+                if (e.getValue().palavra().matcher(nome).matches()) {
+                    return e.getKey();
+                }
+            }
+        }
+        return achadas.size() == 1 ? achadas.iterator().next() : nome.strip();
+    }
+
+    public boolean conhece(String nome) {
+        return todas().stream().anyMatch(c -> c.equalsIgnoreCase(nome.strip()));
     }
 }

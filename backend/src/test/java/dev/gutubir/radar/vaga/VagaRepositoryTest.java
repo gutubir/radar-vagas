@@ -58,4 +58,11 @@ class VagaRepositoryTest {
         assertThat(repo.coletadasEntre(Instant.parse("2020-01-01T00:00:00Z"), Instant.parse("2020-01-02T00:00:00Z")))
                 .isEmpty();
     }
+
+    @Test
+    void mesmaVagaDaGupyEmLinksDiferentesTemMesmoId() {
+        String doPortal = "https://vemprabip.gupy.io/job/eyJqb2JJZCI6MTI4NDQ4NDksInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal";
+        String daEmpresa = "https://vemprabip.gupy.io/jobs/12844849?jobBoardSource=gupy_portal";
+        assertThat(Vaga.idPara("gupy", doPortal)).isEqualTo(Vaga.idPara("gupy", daEmpresa));
+    }
 }

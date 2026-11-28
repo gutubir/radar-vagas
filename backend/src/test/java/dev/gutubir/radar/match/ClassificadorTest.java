@@ -69,4 +69,10 @@ class ClassificadorTest {
     void semTecnologiaDetectadaEhParcial() {
         assertThat(classificar(List.of(), List.of()).faixa()).isEqualTo(Faixa.PARCIAL);
     }
+
+    @Test
+    void vagaSemSecoesNuncaEhFora() {
+        Classificacao r = c.classificar(new Requisitos(List.of("Java", "Kotlin", "Go", "AWS"), List.of(), false), perfil);
+        assertThat(r.faixa()).isEqualTo(Faixa.PARCIAL);
+    }
 }

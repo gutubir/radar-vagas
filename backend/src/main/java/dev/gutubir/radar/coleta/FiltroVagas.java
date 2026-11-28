@@ -2,7 +2,6 @@ package dev.gutubir.radar.coleta;
 
 import dev.gutubir.radar.vaga.Vaga;
 import java.util.List;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
@@ -23,9 +22,12 @@ public class FiltroVagas {
     private static final Pattern NIVEL_JUNIOR = Pattern.compile(
             "\\b(junior|jr|estagio|estagiario|estagiaria|trainee|aprendiz|jovem aprendiz|iniciante|entry level)\\b");
     private static final Pattern EXIGE_MORAR = Pattern.compile(
-            "\\b(residir|morar|residente|residencia|resida|more)\\s+(em|na|no|nas|nos|proximo|proxima|perto)\\b(.{0,80})");
-    private static final Set<String> ACEITOS_MORADIA = Set.of("brasil", "santa catarina", " sc", "florianopolis",
-            "sao jose", "palhoca", "biguacu", "grande florianopolis", "qualquer");
+            "\\b(residir|morar|residente|residencia|resida|more)\\s+(em|na|no|nas|nos|proximo|proxima|perto)\\s+"
+                    + "([^.;,:!?\\n]{1,40})");
+    /** O lugar logo depois de "residir em" (até a pontuação) tem que ser um destes, como palavra inteira. */
+    private static final Pattern ACEITOS_MORADIA = Pattern.compile(
+            "\\b(brasil|qualquer|santa catarina|sc|grande florianopolis|florianopolis|sao jose|palhoca|biguacu"
+                    + "|santo amaro da imperatriz)\\b");
     private static final Pattern PALAVRAS_EN = Pattern.compile("\\b(the|and|with|you|your|we|our|will|experience|team)\\b");
     private static final Pattern PALAVRAS_PT = Pattern.compile("\\b(de|com|para|voce|nos|nossa|nosso|experiencia|equipe|uma)\\b");
 
@@ -67,9 +69,9 @@ public class FiltroVagas {
     private boolean exigeMorarForaDaRegiao(String descricao) {
         Matcher m = EXIGE_MORAR.matcher(Textos.normalizar(descricao));
         while (m.find()) {
-            String trecho = " " + m.group(3);
-            boolean aceito = ACEITOS_MORADIA.stream().anyMatch(trecho::contains);
-            if (!aceito) {
+            String[] palavras = m.group(3).strip().split("\\s+");
+            String lugar = String.join(" ", java.util.Arrays.copyOf(palavras, Math.min(4, palavras.length)));
+            if (!ACEITOS_MORADIA.matcher(lugar).find()) {
                 return true;
             }
         }

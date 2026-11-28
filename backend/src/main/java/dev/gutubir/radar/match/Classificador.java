@@ -44,6 +44,11 @@ public class Classificador {
         } else {
             faixa = Faixa.FORA;
         }
+        // Sem seções na descrição, tecnologias citadas de passagem ("nosso ecossistema usa...") contam como
+        // obrigatórias; para não esconder uma vaga boa por isso, ela vai no máximo para Parcial.
+        if (faixa == Faixa.FORA && !req.temSecoes() && (tem > 0 || !emEstudo.isEmpty())) {
+            faixa = Faixa.PARCIAL;
+        }
         return new Classificacao(faixa, faltando, emEstudo);
     }
 }

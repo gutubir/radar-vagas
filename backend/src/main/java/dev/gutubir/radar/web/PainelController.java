@@ -41,6 +41,7 @@ public class PainelController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("arquivo", perfis.arquivo().toAbsolutePath().normalize().toString());
         out.put("iaDisponivel", ia.disponivel());
+        out.put("tecnologiasDesconhecidas", perfis.nomesDesconhecidos());
         out.put("perfil", perfis.atual());
         return out;
     }
