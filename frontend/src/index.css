@@ -260,12 +260,13 @@ code {
   color: var(--tinta-suave);
 }
 
-/* Raias: cada faixa é uma folha com a cor da faixa na borda esquerda */
+/* Raias: cada faixa é uma folha; o cabeçalho leva a cor da faixa em fundo claro */
 .raia {
   background: var(--folha);
-  border-left: 6px solid var(--cor);
+  border: 1px solid var(--linha);
   border-radius: 4px;
   margin-bottom: 1rem;
+  overflow: hidden;
 }
 .raia-combina {
   --cor: var(--combina);
@@ -285,7 +286,8 @@ code {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
-  padding: 0.9rem 1rem 0.6rem;
+  padding: 0.8rem 1rem 0.7rem;
+  background: var(--cor-clara);
 }
 
 .raia-cabeca h2 {
