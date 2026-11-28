@@ -33,9 +33,18 @@ class PerfilLoaderTest {
     }
 
     @Test
-    void perfilRealDoRafaelCarrega() {
-        Perfil real = PerfilLoader.carregar(Path.of("../perfil.yaml"));
-        assertThat(real.experiencias().get(0).empresa()).isEqualTo("Deltacom");
-        assertThat(real.nivelDe("Python")).contains(Nivel.USA);
+    void perfilDeExemploDoProjetoCarrega() {
+        // é o que quem baixa o projeto recebe (o perfil.yaml de verdade fica fora do Git)
+        Perfil exemplo = PerfilLoader.carregar(Path.of("../perfil.exemplo.yaml"));
+        assertThat(exemplo.contato().nome()).isEqualTo("Fulana de Tal");
+        assertThat(exemplo.nivelDe("Java")).contains(Nivel.USA);
+        assertThat(exemplo.gupy()).contains("Spring Boot");
+    }
+
+    @Test
+    void seuPerfilCarregaSeExistir() {
+        Path seu = Path.of("../perfil.yaml");
+        org.junit.jupiter.api.Assumptions.assumeTrue(java.nio.file.Files.exists(seu), "sem perfil.yaml local");
+        assertThat(PerfilLoader.carregar(seu).contato()).isNotNull();
     }
 }

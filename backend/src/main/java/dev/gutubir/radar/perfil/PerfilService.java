@@ -29,7 +29,24 @@ public class PerfilService {
 
     @Autowired
     public PerfilService(@Value("${radar.home}") String home, DicionarioTech dicionario) {
-        this(Path.of(home, "perfil.yaml"), dicionario);
+        this(criarSeFaltar(Path.of(home)), dicionario);
+    }
+
+    /**
+     * O perfil.yaml fica fora do Git (tem dados pessoais). Quem baixa o projeto recebe o perfil.exemplo.yaml:
+     * na primeira vez ele vira o perfil.yaml, para editar. Um perfil.yaml que já existe nunca é tocado.
+     */
+    static Path criarSeFaltar(Path home) {
+        Path perfil = home.resolve("perfil.yaml");
+        Path exemplo = home.resolve("perfil.exemplo.yaml");
+        try {
+            if (!Files.exists(perfil) && Files.exists(exemplo)) {
+                Files.copy(exemplo, perfil);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Não consegui criar " + perfil + " a partir do exemplo", e);
+        }
+        return perfil;
     }
 
     public PerfilService(Path arquivo, DicionarioTech dicionario) {

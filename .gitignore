@@ -6,3 +6,5 @@ node_modules/
 frontend/dist/
 .superpowers/
 curriculos/
+# seus dados pessoais: no Git vai só o perfil.exemplo.yaml
+perfil.yaml

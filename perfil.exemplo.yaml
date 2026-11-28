@@ -1,0 +1,90 @@
+# Perfil de EXEMPLO (dados fictícios). O Radar usa o perfil.yaml, que fica fora do Git porque tem seus dados.
+# Na primeira vez que o Radar abrir, ele copia este arquivo para perfil.yaml: edite lá com os seus dados.
+#
+# É a ÚNICA fonte do que pode entrar no currículo e nas respostas: a ferramenta não inventa nada.
+#
+# Níveis das habilidades:
+#   usa     -> já usou de verdade em projeto/trabalho
+#   basico  -> sabe o básico, já mexeu
+#   estudo  -> está estudando agora (aparece como "em estudo")
+# Os nomes das tecnologias seguem o dicionário da ferramenta (ex.: "Spring Boot", "Node.js", "PostgreSQL").
+
+contato:
+  nome: Fulana de Tal
+  cidade: Florianópolis, SC
+  telefone: "+55 48 90000-0000"
+  email: fulana@exemplo.com
+  github: https://github.com/fulana
+  linkedin: https://www.linkedin.com/in/fulana/
+
+resumo: >-
+  Estudante de Ciência da Computação com experiência em suporte técnico, buscando a primeira vaga de
+  desenvolvimento. Desenvolve projetos full-stack com Java/Spring Boot, React e PostgreSQL.
+
+formacao:
+  - instituicao: Universidade Exemplo
+    curso: Ciência da Computação - Bacharelado
+    inicio: 2024-02
+    fim: 2027-12
+
+experiencias:
+  - empresa: Empresa Exemplo
+    cargo: Suporte Técnico
+    inicio: 2025-01
+    fim: atual
+    bullets:
+      - Atendimento a usuários, com triagem, diagnóstico e resolução de chamados
+      - Reprodução de erros do sistema, documentando passos e evidências para o time de desenvolvimento
+    tecnologias: []
+
+projetos:
+  - nome: Controle de Estoque
+    contexto: Projeto acadêmico
+    descricao: >-
+      Sistema full-stack para gestão de produtos e movimentações. Backend em Java com API REST e PostgreSQL,
+      frontend em React.
+    tecnologias: [Java, Spring Boot, REST, PostgreSQL, React, JavaScript]
+    links:
+      - https://github.com/fulana/estoque
+
+habilidades:
+  Java: usa
+  Spring Boot: usa
+  JavaScript: usa
+  React: usa
+  SQL: usa
+  PostgreSQL: usa
+  HTML: usa
+  CSS: usa
+  Git: usa
+  Docker: basico
+  TypeScript: estudo
+
+idiomas:
+  - "Português: nativo"
+  - "Inglês: intermediário"
+
+complementares: []
+
+# Dados para as respostas comuns. Deixe vazio o que não quiser responder:
+# a ferramenta coloca [COMPLETAR: ...] em vez de inventar (salário: usa a sugestão de mercado da vaga).
+respostas:
+  pretensaoSalarial:
+  disponibilidade:
+  inicio:
+  modelos: Remoto ou híbrido
+  motivacoes: []
+
+# Habilidades cadastradas no seu perfil da Gupy (máximo 30), com o nome exato de lá.
+# Na personalização da candidatura, o Radar sugere as 3 que mais combinam com cada vaga.
+gupy:
+  - Java
+  - Spring Boot
+  - JavaScript
+  - React (software)
+  - SQL
+  - PostgreSQL
+  - Git
+  - Docker
+  - Trabalho em Equipe
+  - Comunicação

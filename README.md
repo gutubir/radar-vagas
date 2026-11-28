@@ -95,3 +95,9 @@ As fontes das faixas estão em `EstimadorSalario.java`.
   personalização da candidatura, o painel da vaga mostra as 3 que mais combinam.
 - **Salvar na pasta de currículos** copia o PDF para `curriculos/<Empresa - Cargo>/Curriculo <seu nome>.pdf`.
   O nome do arquivo não tem a empresa (o recrutador vê o nome do anexo). A pasta `curriculos/` não vai para o Git.
+
+## Seu perfil fica fora do Git
+
+`perfil.yaml` tem seus dados pessoais (telefone, e-mail, experiências) e está no `.gitignore`. No repositório vai
+só o `perfil.exemplo.yaml`, com dados fictícios: na primeira vez que o Radar abre sem `perfil.yaml`, ele copia o
+exemplo para você editar. Faça backup do seu `perfil.yaml` por conta própria.

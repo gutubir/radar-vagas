@@ -43,7 +43,8 @@ public class RadarApplication {
     static String definirHome() {
         String home = System.getenv("RADAR_HOME");
         if (home == null || home.isBlank()) {
-            home = Files.exists(Path.of("perfil.yaml")) ? "." : "..";
+            boolean naRaiz = Files.exists(Path.of("perfil.yaml")) || Files.exists(Path.of("perfil.exemplo.yaml"));
+            home = naRaiz ? "." : "..";
         }
         String abs = Path.of(home).toAbsolutePath().normalize().toString();
         System.setProperty("radar.home", abs);
