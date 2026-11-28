@@ -39,6 +39,15 @@ class RemotarFonteTest {
     }
 
     @Test
+    void salarioDoRemotarViraLinhaNaDescricao() {
+        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        assertThat(RemotarFonte.salarioInformado(json.readTree("{\"from\":3000,\"to\":4500,\"currency\":\"BRL\"}")))
+                .isEqualTo("\nSalário: R$ 3.000 a R$ 4.500");
+        assertThat(RemotarFonte.salarioInformado(json.readTree("{\"from\":0,\"to\":0,\"currency\":\"BRL\"}"))).isEmpty();
+        assertThat(RemotarFonte.salarioInformado(json.readTree("{\"from\":2000,\"to\":0,\"currency\":\"USD\"}"))).isEmpty();
+    }
+
+    @Test
     void paginaSeguinteSoQuandoAApiDizQueTem() {
         assertThat(RemotarFonte.temProxima("{\"meta\":{\"current_page\":1,\"last_page\":3}}")).isTrue();
         assertThat(RemotarFonte.temProxima("{\"meta\":{\"current_page\":3,\"last_page\":3}}")).isFalse();

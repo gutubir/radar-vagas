@@ -7,8 +7,6 @@ import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.TextBlock;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,28 +24,8 @@ public class ClienteClaudeApi implements ClienteClaude {
     private final AnthropicClient client;
 
     public ClienteClaudeApi(@Value("${radar.home}") String home) {
-        String chave = chave(Path.of(home, ".env"));
+        String chave = dev.gutubir.radar.Segredos.ler(Path.of(home, ".env"), "ANTHROPIC_API_KEY");
         this.client = chave == null ? null : AnthropicOkHttpClient.builder().apiKey(chave).build();
-    }
-
-    private static String chave(Path env) {
-        String daVariavel = System.getenv("ANTHROPIC_API_KEY");
-        if (daVariavel != null && !daVariavel.isBlank()) {
-            return daVariavel.strip();
-        }
-        try {
-            if (Files.exists(env)) {
-                for (String linha : Files.readAllLines(env)) {
-                    if (linha.strip().startsWith("ANTHROPIC_API_KEY=")) {
-                        String v = linha.substring(linha.indexOf('=') + 1).strip().replace("\"", "");
-                        return v.isEmpty() ? null : v;
-                    }
-                }
-            }
-        } catch (IOException ignorada) {
-            // sem .env legível: segue sem IA
-        }
-        return null;
     }
 
     @Override

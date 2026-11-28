@@ -361,6 +361,50 @@ code {
   font-size: 0.9rem;
 }
 
+.linha-salario {
+  grid-column: 1;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+.salario p {
+  margin: 0.3rem 0;
+}
+
+.salario-faixa {
+  font-family: var(--titulo);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.salario-faixa .nota {
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.seus-links {
+  margin-bottom: 0.4rem;
+}
+
+.campo-copiavel {
+  border-top: 1px solid var(--linha);
+  padding: 0.7rem 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.2rem 0.8rem;
+}
+
+.campo-copiavel .resposta-pergunta {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.campo-copiavel a {
+  overflow-wrap: anywhere;
+}
+
 .linha-idade {
   grid-column: 1;
   font-size: 0.85rem;

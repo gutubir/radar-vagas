@@ -9,6 +9,7 @@ import dev.gutubir.radar.tech.DicionarioTech;
 import dev.gutubir.radar.vaga.Vaga;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import dev.gutubir.radar.salario.EstimadorSalario;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -75,10 +76,14 @@ class PreparoTest {
 
     @Test
     void semIaRespostasMarcamOQueFalta() {
-        List<Resposta> rs = new EscritorRespostas(semIa, checagem).padrao(perfil, vagaJava);
+        List<Resposta> rs = new EscritorRespostas(semIa, checagem, new EstimadorSalario()).padrao(perfil, vagaJava);
+        // perfil sem pretensão: a resposta usa a sugestão do Radar para esta vaga e avisa de onde veio
         Resposta salario = rs.stream().filter(r -> r.pergunta().toLowerCase().contains("salar")).findFirst()
                 .orElseThrow();
-        assertThat(salario.texto()).contains("[COMPLETAR");
+        assertThat(salario.texto()).contains("R$ ").doesNotContain("[COMPLETAR");
+        assertThat(salario.avisos()).anyMatch(a -> a.contains("sugerido pelo Radar"));
+        assertThat(rs.stream().filter(r -> r.pergunta().contains("disponibilidade")).findFirst().orElseThrow().texto())
+                .contains("[COMPLETAR");
         Resposta empresa = rs.stream().filter(r -> r.pergunta().contains("trabalhar na ACME")).findFirst()
                 .orElseThrow();
         assertThat(empresa.texto()).contains("ACME");

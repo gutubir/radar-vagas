@@ -18,6 +18,18 @@ export interface Vaga {
   faixa: Faixa | null
   faltando: string[]
   status: Status
+  salario: Salario
+}
+
+/** Mensal, em R$. informado = a própria vaga diz; senão, estimativa de mercado pelo nível. */
+export interface Salario {
+  min: number
+  max: number
+  informado: boolean
+  nivel: string
+  pj: boolean
+  sugestao: number
+  explicacao: string
 }
 
 export interface Resposta {
@@ -68,7 +80,11 @@ export interface LinkBusca {
 export interface PerfilInfo {
   arquivo: string
   iaDisponivel: boolean
-  perfil: { contato: { nome: string } | null; habilidades: Record<string, string> }
+  googleConfigurado: boolean
+  perfil: {
+    contato: { nome: string; github: string | null; linkedin: string | null } | null
+    habilidades: Record<string, string>
+  }
 }
 
 async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
@@ -108,3 +124,7 @@ export const api = {
   reclassificar: () => pedir<{ vagas: number }>('/api/perfil/reclassificar', { method: 'POST' }),
   pdfUrl: (id: string) => `/api/vagas/${id}/curriculo.pdf`,
 }
+
+const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+export const emReais = (n: number) => reais.format(n)
+export const faixaEmReais = (s: Salario) => (s.min === s.max ? emReais(s.min) : `${emReais(s.min)} a ${emReais(s.max)}`)

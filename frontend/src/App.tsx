@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type Faixa, type LinkBusca, type PerfilInfo, type ResultadoColeta, type Vaga } from './api'
+import { api, faixaEmReais, type Faixa, type LinkBusca, type PerfilInfo, type ResultadoColeta, type Vaga } from './api'
 import { PainelVaga } from './PainelVaga'
 import { RelatorioSemana } from './RelatorioSemana'
 import { ColarVaga } from './ColarVaga'
@@ -170,7 +170,7 @@ export default function App() {
                     ? 'Uma vaga nova combina com você hoje.'
                     : `${combinamHoje} vagas novas combinam com você hoje.`}
               </h1>
-              <FontesStatus coleta={coleta} ia={perfil?.iaDisponivel} />
+              <FontesStatus coleta={coleta} ia={perfil?.iaDisponivel} google={perfil?.googleConfigurado} />
             </div>
 
             <div className="filtros">
@@ -240,6 +240,10 @@ export default function App() {
                                 {v.fonte}
                               </span>
                               <IdadeVaga publicadaEm={v.publicadaEm} />
+                              <span className="linha-salario">
+                                {faixaEmReais(v.salario)}
+                                {v.salario.informado ? ' (informado na vaga)' : ` (estimativa ${v.salario.nivel.toLowerCase()})`}
+                              </span>
                               {v.faltando.length > 0 && (
                                 <span className="linha-falta">Falta: {v.faltando.join(', ')}</span>
                               )}
@@ -273,7 +277,13 @@ export default function App() {
 
           <aside className="coluna-painel" aria-live="polite">
             {vagaAtual ? (
-              <PainelVaga key={vagaAtual.id} vaga={vagaAtual} iaDisponivel={!!perfil?.iaDisponivel} onMudou={aoMudarVaga} />
+              <PainelVaga
+                key={vagaAtual.id}
+                vaga={vagaAtual}
+                iaDisponivel={!!perfil?.iaDisponivel}
+                contato={perfil?.perfil.contato ?? null}
+                onMudou={aoMudarVaga}
+              />
             ) : (
               <div className="painel-vazio">
                 <p>Escolha uma vaga na lista para ver os detalhes e preparar a candidatura.</p>
@@ -304,7 +314,7 @@ export function rotuloStatus(s: Vaga['status']) {
   return { NOVA: 'Nova', PREPARADA: 'Preparada', CANDIDATADO: 'Candidatei', DESCARTADA: 'Descartada' }[s]
 }
 
-function FontesStatus({ coleta, ia }: { coleta: ResultadoColeta | null; ia?: boolean }) {
+function FontesStatus({ coleta, ia, google }: { coleta: ResultadoColeta | null; ia?: boolean; google?: boolean }) {
   const quando = coleta
     ? new Date(coleta.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
     : null
@@ -330,6 +340,11 @@ function FontesStatus({ coleta, ia }: { coleta: ResultadoColeta | null; ia?: boo
       {ia === false && (
         <span className="fonte falhou" title="Crie o arquivo .env com ANTHROPIC_API_KEY=... na pasta do projeto">
           IA desligada
+        </span>
+      )}
+      {google === false && (
+        <span className="fonte falhou" title="Crie a chave do JSearch no RapidAPI e coloque JSEARCH_API_KEY=... no .env">
+          Google (LinkedIn/Indeed) desligado
         </span>
       )}
     </p>

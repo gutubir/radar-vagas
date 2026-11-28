@@ -23,6 +23,10 @@ buscou vagas hoje, busca sozinho.
 - **Remotar** (remotar.com.br): busca automática de vagas remotas no Brasil (API pública do site).
 - **GitHub**: issues abertas de backend-br/vagas, frontendbr/vagas, react-brasil/vagas e soujava/vagas-java.
   Sem token o GitHub permite 60 pedidos por hora (a coleta usa 4); com `GITHUB_TOKEN` no ambiente, mais.
+- **Google Vagas (LinkedIn, Indeed, Glassdoor...)** via JSearch: precisa de `JSEARCH_API_KEY=` no `.env`.
+  Como pegar a chave: crie uma conta grátis em rapidapi.com, abra a API "JSearch" (letscrape), assine o plano
+  **Basic** (grátis, 200 buscas/mês, sem cartão) e copie a "X-RapidAPI-Key". O Radar busca no máximo uma vez por dia
+  (4 buscas) e para em 180 no mês; o uso fica em `dados/jsearch-uso.json`.
 - Só entram vagas de desenvolvimento (ou QA/dados): o Remotar devolve vagas de RH, marketing etc. e o filtro tira.
 - **LinkedIn e Indeed**: bloqueiam leitura automática. A tela tem links de busca já filtrados; achou uma vaga
   boa, use **Colar vaga** (link + texto) e ela entra na lista classificada.
@@ -77,3 +81,10 @@ cd frontend; npm run build             # gera a tela dentro do backend (src/main
 ```
 
 Design e plano: `docs/design.md` e `docs/plano.md`.
+
+## Salário
+
+Cada vaga mostra a faixa salarial: o valor escrito na vaga (quando ela informa) ou a faixa de mercado do nível
+(estágio R$ 1.600-2.500, trainee R$ 3.000-7.500, júnior CLT R$ 3.000-5.000; PJ ~40% a mais). A resposta de
+pretensão salarial usa essa sugestão enquanto `respostas.pretensaoSalarial` do `perfil.yaml` estiver vazio.
+As fontes das faixas estão em `EstimadorSalario.java`.

@@ -44,6 +44,9 @@ public class ColetaService {
         Map<String, Integer> encontradas = new LinkedHashMap<>();
         Map<String, String> erros = new LinkedHashMap<>();
         for (FonteVagas fonte : fontes) {
+            if (!fonte.ativa()) {
+                continue;
+            }
             try {
                 List<Vaga> vagas = fonte.buscar();
                 int aceitas = 0;

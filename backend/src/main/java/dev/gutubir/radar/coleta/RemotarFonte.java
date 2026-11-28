@@ -86,10 +86,25 @@ public class RemotarFonte implements FonteVagas {
             if (!etiquetas.isEmpty()) {
                 descricao = descricao + "\n\nEtiquetas: " + String.join(", ", etiquetas);
             }
+            descricao = descricao + salarioInformado(j.path("jobSalary"));
             out.add(Vaga.nova("remotar", titulo, texto(j.path("company"), "name"), texto(j, "city"),
                     texto(j, "state"), modelo, url, descricao, data(texto(j, "createdAt"))));
         }
         return out;
+    }
+
+    /** O Remotar guarda o salário fora da descrição; vira uma linha "Salário: R$ x a R$ y" para o estimador ler. */
+    static String salarioInformado(JsonNode s) {
+        int de = s.path("from").asInt(0);
+        int ate = s.path("to").asInt(0);
+        if (!"BRL".equals(texto(s, "currency")) || (de <= 0 && ate <= 0)) {
+            return "";
+        }
+        java.text.NumberFormat f = java.text.NumberFormat.getIntegerInstance(new java.util.Locale("pt", "BR"));
+        if (de > 0 && ate > de) {
+            return "\nSalário: R$ " + f.format(de) + " a R$ " + f.format(ate);
+        }
+        return "\nSalário: R$ " + f.format(Math.max(de, ate));
     }
 
     private static java.time.Instant data(String s) {

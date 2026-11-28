@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
-import { api, type Preparo, type Resposta, type Status, type Vaga } from './api'
+import { api, emReais, faixaEmReais, type Preparo, type Resposta, type Status, type Vaga } from './api'
 import { rotuloStatus } from './App'
 
 interface Props {
   vaga: Vaga
   iaDisponivel: boolean
+  contato: { github: string | null; linkedin: string | null } | null
   onMudou: (v: Vaga) => void
 }
 
 const STATUS: Status[] = ['NOVA', 'PREPARADA', 'CANDIDATADO', 'DESCARTADA']
 
-export function PainelVaga({ vaga, iaDisponivel, onMudou }: Props) {
+export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
   const [preparo, setPreparo] = useState<Preparo | null>(null)
   const [preparando, setPreparando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -121,6 +122,18 @@ export function PainelVaga({ vaga, iaDisponivel, onMudou }: Props) {
         )}
       </section>
 
+      <section className="salario">
+        <h3>Salário</h3>
+        <p className="salario-faixa">
+          {faixaEmReais(vaga.salario)}
+          <span className="nota"> por mês, {vaga.salario.informado ? 'informado na vaga' : `estimativa para ${vaga.salario.nivel.toLowerCase()}`}{vaga.salario.pj ? ', PJ' : ''}</span>
+        </p>
+        <p>
+          Pretensão sugerida: <strong>{emReais(vaga.salario.sugestao)}</strong>
+        </p>
+        <p className="nota">{vaga.salario.explicacao}</p>
+      </section>
+
       {preparo && (
         <section className="preparo">
           <div className="preparo-cv">
@@ -141,6 +154,7 @@ export function PainelVaga({ vaga, iaDisponivel, onMudou }: Props) {
             </ul>
           )}
           <h3>Respostas</h3>
+          <SeusLinks contato={contato} />
           {preparo.respostas.map((r, i) => (
             <CartaoResposta key={i} resposta={r} />
           ))}
@@ -196,6 +210,41 @@ function CartaoResposta({ resposta }: { resposta: Resposta }) {
           {copiado ? 'Copiado' : 'Copiar'}
         </button>
       </div>
+    </div>
+  )
+}
+
+function SeusLinks({ contato }: { contato: Props['contato'] }) {
+  const links = [
+    { rotulo: 'Link do LinkedIn', url: contato?.linkedin },
+    { rotulo: 'Link do GitHub', url: contato?.github },
+  ].filter((l): l is { rotulo: string; url: string } => !!l.url)
+  if (links.length === 0) return null
+  return (
+    <div className="seus-links">
+      {links.map((l) => (
+        <CampoCopiavel key={l.rotulo} rotulo={l.rotulo} valor={l.url} />
+      ))}
+    </div>
+  )
+}
+
+function CampoCopiavel({ rotulo, valor }: { rotulo: string; valor: string }) {
+  const [copiado, setCopiado] = useState(false)
+  async function copiar() {
+    await navigator.clipboard.writeText(valor)
+    setCopiado(true)
+    setTimeout(() => setCopiado(false), 1500)
+  }
+  return (
+    <div className="campo-copiavel">
+      <span className="resposta-pergunta">{rotulo}</span>
+      <a href={valor} target="_blank" rel="noreferrer">
+        {valor}
+      </a>
+      <button className="btn mini" onClick={copiar}>
+        {copiado ? 'Copiado' : 'Copiar'}
+      </button>
     </div>
   )
 }

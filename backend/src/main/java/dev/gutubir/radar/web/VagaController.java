@@ -5,6 +5,9 @@ import dev.gutubir.radar.coleta.ImportadorManual;
 import dev.gutubir.radar.coleta.ResultadoColeta;
 import dev.gutubir.radar.preparar.PreparoService;
 import dev.gutubir.radar.preparar.Resposta;
+import dev.gutubir.radar.salario.EstimadorSalario;
+import dev.gutubir.radar.salario.Salario;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.gutubir.radar.vaga.Status;
 import dev.gutubir.radar.vaga.Vaga;
 import dev.gutubir.radar.vaga.VagaRepository;
@@ -37,13 +40,18 @@ public class VagaController {
 
     public record StatusPedido(Status status) {}
 
+    /** A vaga com a faixa salarial (informada ou estimada), calculada na hora: muda junto com as regras. */
+    public record VagaComSalario(@JsonUnwrapped Vaga vaga, Salario salario) {}
+
     private final VagaRepository repo;
     private final ColetaService coleta;
     private final ImportadorManual importador;
     private final PreparoService preparo;
+    private final EstimadorSalario salarios;
 
     public VagaController(VagaRepository repo, ColetaService coleta, ImportadorManual importador,
-            PreparoService preparo) {
+            PreparoService preparo, EstimadorSalario salarios) {
+        this.salarios = salarios;
         this.repo = repo;
         this.coleta = coleta;
         this.importador = importador;
@@ -51,15 +59,19 @@ public class VagaController {
     }
 
     @GetMapping("/vagas")
-    public List<Vaga> listar() {
-        return repo.listar();
+    public List<VagaComSalario> listar() {
+        return repo.listar().stream().map(this::ver).toList();
+    }
+
+    private VagaComSalario ver(Vaga v) {
+        return new VagaComSalario(v, salarios.estimar(v));
     }
 
     @GetMapping("/vagas/{id}")
     public Map<String, Object> detalhe(@PathVariable String id) {
         Vaga v = repo.buscar(id).orElseThrow(() -> new NoSuchElementException("Vaga não encontrada"));
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("vaga", v);
+        out.put("vaga", ver(v));
         out.put("preparo", preparo.carregar(id).orElse(null));
         return out;
     }
@@ -77,13 +89,13 @@ public class VagaController {
 
     /** Vaga colada pelo Rafael: não passa pelo filtro (ele escolheu), mas é classificada. */
     @PostMapping("/vagas/importar")
-    public Vaga importar(@RequestBody ImportarPedido pedido) {
+    public VagaComSalario importar(@RequestBody ImportarPedido pedido) {
         Vaga v = coleta.classificar(importador.importar(pedido.url(), pedido.texto()));
         if (!repo.salvarSeNova(v)) {
             Vaga existente = repo.buscar(v.id()).orElseThrow();
             repo.atualizar(v.comStatus(existente.status()));
         }
-        return repo.buscar(v.id()).orElseThrow();
+        return ver(repo.buscar(v.id()).orElseThrow());
     }
 
     @PostMapping("/vagas/{id}/preparar")
@@ -113,12 +125,12 @@ public class VagaController {
     }
 
     @PatchMapping("/vagas/{id}")
-    public Vaga mudarStatus(@PathVariable String id, @RequestBody StatusPedido pedido) {
+    public VagaComSalario mudarStatus(@PathVariable String id, @RequestBody StatusPedido pedido) {
         Vaga v = repo.buscar(id).orElseThrow(() -> new NoSuchElementException("Vaga não encontrada"));
         if (pedido.status() == null) {
             throw new IllegalArgumentException("Status inválido.");
         }
         repo.atualizar(v.comStatus(pedido.status()));
-        return repo.buscar(id).orElseThrow();
+        return ver(repo.buscar(id).orElseThrow());
     }
 }

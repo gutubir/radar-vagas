@@ -9,5 +9,10 @@ public interface FonteVagas {
 
     String nome();
 
+    /** false = pular nesta coleta (ex.: falta a chave da API, ou a cota do dia já foi usada). */
+    default boolean ativa() {
+        return true;
+    }
+
     List<Vaga> buscar() throws IOException, InterruptedException;
 }

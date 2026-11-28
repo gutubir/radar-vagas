@@ -1,6 +1,7 @@
 package dev.gutubir.radar.web;
 
 import dev.gutubir.radar.coleta.ColetaService;
+import dev.gutubir.radar.coleta.JSearchFonte;
 import dev.gutubir.radar.ia.ClienteClaude;
 import dev.gutubir.radar.perfil.PerfilService;
 import dev.gutubir.radar.relatorio.Relatorio;
@@ -28,8 +29,11 @@ public class PainelController {
     private final VagaRepository repo;
     private final ColetaService coleta;
     private final ClienteClaude ia;
+    private final JSearchFonte jsearch;
 
-    public PainelController(PerfilService perfis, VagaRepository repo, ColetaService coleta, ClienteClaude ia) {
+    public PainelController(PerfilService perfis, VagaRepository repo, ColetaService coleta, ClienteClaude ia,
+            JSearchFonte jsearch) {
+        this.jsearch = jsearch;
         this.perfis = perfis;
         this.repo = repo;
         this.coleta = coleta;
@@ -41,6 +45,7 @@ public class PainelController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("arquivo", perfis.arquivo().toAbsolutePath().normalize().toString());
         out.put("iaDisponivel", ia.disponivel());
+        out.put("googleConfigurado", jsearch.temChave());
         out.put("tecnologiasDesconhecidas", perfis.nomesDesconhecidos());
         out.put("perfil", perfis.atual());
         return out;
