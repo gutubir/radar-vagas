@@ -157,8 +157,9 @@ public class EscritorRespostas {
         String proj = projeto == null ? "[COMPLETAR: um projeto]"
                 : "Um projeto de que me orgulho é o " + projeto.nome() + ": " + projeto.descricao();
         String salario = vazio(r.pretensaoSalarial()) ? "[COMPLETAR: sua pretensão salarial]" : r.pretensaoSalarial();
-        String disp = (vazio(r.inicio()) ? "[COMPLETAR: quando pode começar]" : r.inicio()) + ". "
-                + (vazio(r.disponibilidade()) ? "[COMPLETAR: horário disponível]" : r.disponibilidade());
+        String disp = "Início: " + (vazio(r.inicio()) ? "[COMPLETAR: quando pode começar]" : minuscula(r.inicio()))
+                + ". Horário: " + (vazio(r.disponibilidade()) ? "[COMPLETAR: horário disponível]"
+                        : minuscula(r.disponibilidade())) + ".";
         List<String> textos = List.of(sobre, porque, proj, salario, disp);
         List<Resposta> out = new ArrayList<>();
         for (int i = 0; i < perguntas.size(); i++) {
@@ -171,6 +172,11 @@ public class EscritorRespostas {
         var alvo = new java.util.HashSet<String>();
         v.obrigatorias().forEach(t -> alvo.add(t.toLowerCase(Locale.ROOT)));
         return (int) p.tecnologias().stream().filter(t -> alvo.contains(t.toLowerCase(Locale.ROOT))).count();
+    }
+
+    private static String minuscula(String s) {
+        String t = s.strip();
+        return t.isEmpty() ? t : t.substring(0, 1).toLowerCase(Locale.ROOT) + t.substring(1);
     }
 
     private static boolean vazio(String s) {

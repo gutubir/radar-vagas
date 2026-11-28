@@ -89,8 +89,9 @@ class PreparoTest {
                 .orElseThrow();
         assertThat(salario.texto()).contains("R$ ").doesNotContain("[COMPLETAR");
         assertThat(salario.avisos()).anyMatch(a -> a.contains("sugerido pelo Radar"));
+        // perfil de teste: início "Imediato", disponibilidade "Integral"
         assertThat(rs.stream().filter(r -> r.pergunta().contains("disponibilidade")).findFirst().orElseThrow().texto())
-                .contains("[COMPLETAR");
+                .isEqualTo("Início: imediato. Horário: integral.");
         Resposta empresa = rs.stream().filter(r -> r.pergunta().contains("trabalhar na ACME")).findFirst()
                 .orElseThrow();
         assertThat(empresa.texto()).contains("ACME");

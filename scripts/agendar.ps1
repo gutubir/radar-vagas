@@ -1,8 +1,9 @@
-# Cria uma tarefa no Agendador do Windows que coleta vagas todo dia às 8h,
-# mesmo com o Radar fechado. Rode uma vez:
+# Cria uma tarefa no Agendador do Windows que coleta vagas todo dia às 8h, mesmo com o Radar fechado.
+# Se o computador estiver desligado às 8h, a coleta roda assim que ele ligar.
+# Rode uma vez:
 #   powershell -ExecutionPolicy Bypass -File scripts\agendar.ps1
 # Para remover:
-#   schtasks /Delete /TN "Radar de Vagas - coleta" /F
+#   Unregister-ScheduledTask -TaskName "Radar de Vagas - coleta" -Confirm:$false
 $raiz = Split-Path -Parent $PSScriptRoot
 $jar = Join-Path $raiz "backend\target\radar-0.0.1-SNAPSHOT.jar"
 if (-not (Test-Path $jar)) {
@@ -11,6 +12,11 @@ if (-not (Test-Path $jar)) {
 }
 $rodar = Join-Path $raiz "scripts\rodar.cmd"
 $log = Join-Path $raiz "dados\coleta.log"
-$acao = "cmd /c `"`"$rodar`" --coletar >> `"$log`" 2>&1`""
-schtasks /Create /TN "Radar de Vagas - coleta" /SC DAILY /ST 08:00 /TR $acao /F
-Write-Host "Pronto: coleta diária às 08:00. Log em dados\coleta.log"
+$acao = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"`"$rodar`" --coletar >> `"$log`" 2>&1`"" `
+    -WorkingDirectory $raiz
+$quando = New-ScheduledTaskTrigger -Daily -At 08:00
+$opcoes = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+Register-ScheduledTask -TaskName "Radar de Vagas - coleta" -Action $acao -Trigger $quando -Settings $opcoes `
+    -Description "Busca vagas novas para o Radar de Vagas (Gupy, Remotar, GitHub, Google Vagas)." -Force | Out-Null
+Write-Host "Pronto: coleta diária às 08:00 (ou quando o PC ligar). Log em dados\coleta.log"
