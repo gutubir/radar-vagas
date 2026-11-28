@@ -280,6 +280,10 @@ code {
   --cor: var(--fora);
   --cor-clara: var(--fora-claro);
 }
+.raia-candidatado {
+  --cor: var(--tinta);
+  --cor-clara: #e4e9f2;
+}
 
 .raia-cabeca {
   display: flex;

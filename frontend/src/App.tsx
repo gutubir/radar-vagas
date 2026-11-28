@@ -67,6 +67,7 @@ export default function App() {
   const [mostrarDescartadas, setMostrarDescartadas] = useState(false)
   const [mostrarAntigas, setMostrarAntigas] = useState(false)
   const [foraAberto, setForaAberto] = useState(false)
+  const [candidatadasAberto, setCandidatadasAberto] = useState(false)
   const [coleta, setColeta] = useState<ResultadoColeta | null>(null)
   const [coletando, setColetando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -106,6 +107,7 @@ export default function App() {
     const q = busca.trim().toLowerCase()
     return vagas
       .filter((v) => {
+        if (v.status === 'CANDIDATADO') return false
         if (!mostrarDescartadas && v.status === 'DESCARTADA') return false
         if (!mostrarAntigas && antiga(v)) return false
         if (soHoje && !hojeSP(v.coletadaEm)) return false
@@ -116,9 +118,42 @@ export default function App() {
   }, [vagas, busca, soHoje, mostrarDescartadas, mostrarAntigas])
   const qtdAntigas = vagas.filter((v) => antiga(v) && v.status !== 'DESCARTADA').length
 
+  /** Quem já recebeu sua candidatura sai das faixas e fica nesta lista, a mais recente primeiro. */
+  const candidatadas = vagas
+    .filter((v) => v.status === 'CANDIDATADO')
+    .sort((a, b) => dataParaOrdem(b) - dataParaOrdem(a))
   const porFaixa = (f: Faixa) => visiveis.filter((v) => (v.faixa ?? 'PARCIAL') === f)
   const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && v.status !== 'DESCARTADA').length
   const vagaAtual = vagas.find((v) => v.id === selecionada) ?? null
+
+  function linha(v: Vaga) {
+    return (
+      <li key={v.id}>
+        <button
+          className={`linha ${selecionada === v.id ? 'sel' : ''} st-${v.status.toLowerCase()}`}
+          onClick={() => setSelecionada(v.id)}
+        >
+          <span className="linha-titulo">{v.titulo}</span>
+          <span className="linha-meta">
+            {v.empresa || 'Empresa não informada'}
+            {' / '}
+            {v.modelo === 'remoto' ? 'Remoto' : `${ROTULO_MODELO[v.modelo]} em ${v.cidade || '?'}`}
+            {' / '}
+            {v.fonte}
+          </span>
+          <IdadeVaga publicadaEm={v.publicadaEm} />
+          <span className="linha-salario">
+            {faixaEmReais(v.salario)}
+            {v.salario.informado ? ' (informado na vaga)' : ` (estimativa ${v.salario.nivel.toLowerCase()})`}
+          </span>
+          {v.faltando.length > 0 && (
+            <span className="linha-falta">Falta: {v.faltando.join(', ')}</span>
+          )}
+          {v.status !== 'NOVA' && <span className={`selo selo-${v.status.toLowerCase()}`}>{rotuloStatus(v.status)}</span>}
+        </button>
+      </li>
+    )
+  }
 
   function aoMudarVaga(v: Vaga) {
     setVagas((todas) => todas.map((x) => (x.id === v.id ? v : x)))
@@ -225,37 +260,31 @@ export default function App() {
                       </p>
                     ) : (
                       <ul className="linhas">
-                        {lista.map((v) => (
-                          <li key={v.id}>
-                            <button
-                              className={`linha ${selecionada === v.id ? 'sel' : ''} st-${v.status.toLowerCase()}`}
-                              onClick={() => setSelecionada(v.id)}
-                            >
-                              <span className="linha-titulo">{v.titulo}</span>
-                              <span className="linha-meta">
-                                {v.empresa || 'Empresa não informada'}
-                                {' / '}
-                                {v.modelo === 'remoto' ? 'Remoto' : `${ROTULO_MODELO[v.modelo]} em ${v.cidade || '?'}`}
-                                {' / '}
-                                {v.fonte}
-                              </span>
-                              <IdadeVaga publicadaEm={v.publicadaEm} />
-                              <span className="linha-salario">
-                                {faixaEmReais(v.salario)}
-                                {v.salario.informado ? ' (informado na vaga)' : ` (estimativa ${v.salario.nivel.toLowerCase()})`}
-                              </span>
-                              {v.faltando.length > 0 && (
-                                <span className="linha-falta">Falta: {v.faltando.join(', ')}</span>
-                              )}
-                              {v.status !== 'NOVA' && <span className={`selo selo-${v.status.toLowerCase()}`}>{rotuloStatus(v.status)}</span>}
-                            </button>
-                          </li>
-                        ))}
+                        {lista.map(linha)}
                       </ul>
                     ))}
                 </section>
               )
             })}
+
+            {candidatadas.length > 0 && (
+              <section className="raia raia-candidatado">
+                <header className="raia-cabeca">
+                  <h2>
+                    Já me candidatei <span className="contagem">{candidatadas.length}</span>
+                  </h2>
+                  <p>Saem das listas acima quando você marca “Candidatado”.</p>
+                  <button
+                    className="link"
+                    onClick={() => setCandidatadasAberto(!candidatadasAberto)}
+                    aria-expanded={candidatadasAberto}
+                  >
+                    {candidatadasAberto ? 'Esconder' : 'Mostrar'}
+                  </button>
+                </header>
+                {candidatadasAberto && <ul className="linhas">{candidatadas.map(linha)}</ul>}
+              </section>
+            )}
 
             <section className="buscar-fora">
               <h2>Buscar nos outros sites</h2>
