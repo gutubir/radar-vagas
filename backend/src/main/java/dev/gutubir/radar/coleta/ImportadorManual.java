@@ -39,7 +39,34 @@ public class ImportadorManual {
         String empresa = linhas.size() > 1 ? empresaDaLinha(linhas.get(1)) : "";
         String urlFinal = temUrl ? url.strip() : "manual:" + Integer.toHexString(texto.strip().hashCode());
         return Vaga.nova(fonte, titulo, empresa, cidadeNoTexto(texto), "", modeloNoTexto(texto), urlFinal,
-                texto.strip(), null);
+                texto.strip(), publicadaNoTexto(texto, java.time.Instant.now()));
+    }
+
+    private static final java.util.regex.Pattern HA_QUANTO = java.util.regex.Pattern.compile(
+            "\\bha\\s+(mais\\s+de\\s+)?(\\d+|um|uma)\\s+(minutos?|horas?|dias?|semanas?|mes|meses)\\b");
+
+    /**
+     * "há 2 semanas", "Reanunciado há 3 dias", "hoje": como LinkedIn e Indeed mostram a data no texto da vaga.
+     * Mês conta como 30 dias. Sem nada disso, null (data desconhecida).
+     */
+    static java.time.Instant publicadaNoTexto(String texto, java.time.Instant agora) {
+        String t = Textos.normalizar(texto);
+        java.util.regex.Matcher m = HA_QUANTO.matcher(t);
+        if (m.find()) {
+            String q = m.group(2);
+            long n = q.equals("um") || q.equals("uma") ? 1 : Long.parseLong(q);
+            String unidade = m.group(3);
+            long dias = unidade.startsWith("semana") ? n * 7
+                    : unidade.startsWith("mes") ? n * 30
+                    : unidade.startsWith("dia") ? n : 0;
+            return agora.minus(java.time.Duration.ofDays(dias));
+        }
+        // "hoje" solto aparece em descrições ("hoje somos 200 pessoas"): só conta junto de "postada" etc.
+        if (java.util.regex.Pattern.compile("\\b(postad[ao]|publicad[ao]|anunciad[ao]|reanunciad[ao])\\s+hoje\\b")
+                .matcher(t).find()) {
+            return agora;
+        }
+        return null;
     }
 
     static String fontePorUrl(String url) {

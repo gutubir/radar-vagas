@@ -361,6 +361,21 @@ code {
   font-size: 0.9rem;
 }
 
+.linha-idade {
+  grid-column: 1;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+.linha-idade.velha {
+  color: var(--parcial);
+  font-weight: 700;
+}
+
+.linha-idade.sem-data {
+  font-style: italic;
+}
+
 .linha-falta {
   grid-column: 1;
   font-size: 0.85rem;

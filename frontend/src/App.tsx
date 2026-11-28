@@ -19,6 +19,45 @@ function hojeSP(iso: string) {
   return fmt(new Date(iso)) === fmt(new Date())
 }
 
+/** Mesmo limite da coleta: anúncio mais velho que isso costuma estar esquecido aberto. */
+const DIAS_MAXIMOS = 60
+/** A partir daqui a vaga ganha aviso para conferir se ainda está aberta. */
+const DIAS_AVISO = 30
+
+function diasDesde(iso: string | null): number | null {
+  if (!iso) return null
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000))
+}
+
+function rotuloIdade(dias: number | null) {
+  if (dias === null) return 'Data de publicação não informada'
+  if (dias === 0) return 'Publicada hoje'
+  if (dias === 1) return 'Publicada ontem'
+  return `Publicada há ${dias} dias`
+}
+
+/** Mais nova primeiro; sem data, vale o dia em que o Radar achou. */
+function dataParaOrdem(v: Vaga) {
+  return new Date(v.publicadaEm ?? v.coletadaEm).getTime()
+}
+
+/** Vaga que você já preparou ou em que já se candidatou nunca some por idade. */
+function antiga(v: Vaga) {
+  const d = diasDesde(v.publicadaEm)
+  return d !== null && d > DIAS_MAXIMOS && v.status !== 'PREPARADA' && v.status !== 'CANDIDATADO'
+}
+
+function IdadeVaga({ publicadaEm }: { publicadaEm: string | null }) {
+  const dias = diasDesde(publicadaEm)
+  const velha = dias !== null && dias > DIAS_AVISO
+  return (
+    <span className={`linha-idade ${velha ? 'velha' : ''} ${dias === null ? 'sem-data' : ''}`}>
+      {rotuloIdade(dias)}
+      {velha && ' · confira se ainda está aberta'}
+    </span>
+  )
+}
+
 export default function App() {
   const [aba, setAba] = useState<Aba>('vagas')
   const [vagas, setVagas] = useState<Vaga[]>([])
@@ -26,6 +65,7 @@ export default function App() {
   const [busca, setBusca] = useState('')
   const [soHoje, setSoHoje] = useState(false)
   const [mostrarDescartadas, setMostrarDescartadas] = useState(false)
+  const [mostrarAntigas, setMostrarAntigas] = useState(false)
   const [foraAberto, setForaAberto] = useState(false)
   const [coleta, setColeta] = useState<ResultadoColeta | null>(null)
   const [coletando, setColetando] = useState(false)
@@ -64,13 +104,17 @@ export default function App() {
 
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase()
-    return vagas.filter((v) => {
-      if (!mostrarDescartadas && v.status === 'DESCARTADA') return false
-      if (soHoje && !hojeSP(v.coletadaEm)) return false
-      if (!q) return true
-      return [v.titulo, v.empresa, v.cidade, ...v.obrigatorias].join(' ').toLowerCase().includes(q)
-    })
-  }, [vagas, busca, soHoje, mostrarDescartadas])
+    return vagas
+      .filter((v) => {
+        if (!mostrarDescartadas && v.status === 'DESCARTADA') return false
+        if (!mostrarAntigas && antiga(v)) return false
+        if (soHoje && !hojeSP(v.coletadaEm)) return false
+        if (!q) return true
+        return [v.titulo, v.empresa, v.cidade, ...v.obrigatorias].join(' ').toLowerCase().includes(q)
+      })
+      .sort((a, b) => dataParaOrdem(b) - dataParaOrdem(a))
+  }, [vagas, busca, soHoje, mostrarDescartadas, mostrarAntigas])
+  const qtdAntigas = vagas.filter((v) => antiga(v) && v.status !== 'DESCARTADA').length
 
   const porFaixa = (f: Faixa) => visiveis.filter((v) => (v.faixa ?? 'PARCIAL') === f)
   const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && v.status !== 'DESCARTADA').length
@@ -148,6 +192,12 @@ export default function App() {
                 />{' '}
                 Mostrar descartadas
               </label>
+              {qtdAntigas > 0 && (
+                <label>
+                  <input type="checkbox" checked={mostrarAntigas} onChange={(e) => setMostrarAntigas(e.target.checked)} />{' '}
+                  Mostrar {qtdAntigas === 1 ? 'a vaga' : `as ${qtdAntigas} vagas`} com mais de {DIAS_MAXIMOS} dias
+                </label>
+              )}
             </div>
 
             {FAIXAS.map(({ faixa, titulo, dica }) => {
@@ -189,6 +239,7 @@ export default function App() {
                                 {' / '}
                                 {v.fonte}
                               </span>
+                              <IdadeVaga publicadaEm={v.publicadaEm} />
                               {v.faltando.length > 0 && (
                                 <span className="linha-falta">Falta: {v.faltando.join(', ')}</span>
                               )}
