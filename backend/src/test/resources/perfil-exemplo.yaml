@@ -1,0 +1,21 @@
+contato:
+  nome: Fulano de Tal
+  cidade: Palhoça, SC
+  email: fulano@example.com
+habilidades:
+  Java: usa
+  Docker: basico
+  C#: estudo
+experiencias:
+  - empresa: Empresa A
+    cargo: Suporte
+    inicio: 2026-09
+    fim: atual
+    bullets: [Atende usuários]
+    tecnologias: [SQL]
+projetos:
+  - nome: Estoque
+    descricao: API de estoque
+    tecnologias: [Java, Spring Boot]
+respostas:
+  disponibilidade: Integral
