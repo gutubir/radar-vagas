@@ -25,6 +25,16 @@ class FiltroVagasTest {
     }
 
     @Test
+    void vagaPublicadaHaMaisDe60DiasFora() {
+        Vaga velha = Vaga.nova("gupy", "Desenvolvedor Júnior", "E", "", "", "remoto", "https://x/velha", "x",
+                java.time.Instant.now().minus(java.time.Duration.ofDays(90)));
+        Vaga nova = Vaga.nova("gupy", "Desenvolvedor Júnior", "E", "", "", "remoto", "https://x/nova", "x",
+                java.time.Instant.now().minus(java.time.Duration.ofDays(10)));
+        assertThat(filtro.aceita(velha)).isFalse();
+        assertThat(filtro.aceita(nova)).isTrue();
+    }
+
+    @Test
     void plSqlNoTituloNaoEhPleno() {
         assertThat(filtro.aceita(v("Desenvolvedor PL/SQL Júnior", "", "remoto", "Vaga."))).isTrue();
     }

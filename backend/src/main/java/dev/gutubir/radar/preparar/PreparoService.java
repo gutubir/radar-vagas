@@ -112,7 +112,10 @@ public class PreparoService {
     static String nomePdf(Perfil perfil, Vaga v) {
         String nome = perfil.contato() == null ? "Curriculo" : perfil.contato().nome();
         String empresa = v.empresa() == null || v.empresa().isBlank() ? "" : " - " + v.empresa();
-        return ("Curriculo " + nome + empresa).replaceAll("[\\\\/:*?\"<>|]", "").strip() + ".pdf";
+        // só letras, números e pontuação simples: emoji e símbolos atrapalham ao anexar o arquivo
+        String limpo = ("Curriculo " + nome + empresa).replaceAll("[^\\p{L}\\p{N} .,()&-]", "")
+                .replaceAll("\\s+", " ").strip();
+        return limpo + ".pdf";
     }
 
     static String slug(String s) {

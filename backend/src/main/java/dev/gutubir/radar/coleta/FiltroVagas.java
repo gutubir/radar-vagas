@@ -29,8 +29,15 @@ public class FiltroVagas {
     private static final Pattern PALAVRAS_EN = Pattern.compile("\\b(the|and|with|you|your|we|our|will|experience|team)\\b");
     private static final Pattern PALAVRAS_PT = Pattern.compile("\\b(de|com|para|voce|nos|nossa|nosso|experiencia|equipe|uma)\\b");
 
+    /** Anúncio mais velho que isso costuma estar parado ou esquecido aberto. */
+    static final java.time.Duration IDADE_MAXIMA = java.time.Duration.ofDays(60);
+
     public boolean aceita(Vaga v) {
-        return nivelOk(v) && localOk(v) && !emIngles(v);
+        return recente(v) && nivelOk(v) && localOk(v) && !emIngles(v);
+    }
+
+    boolean recente(Vaga v) {
+        return v.publicadaEm() == null || v.publicadaEm().isAfter(java.time.Instant.now().minus(IDADE_MAXIMA));
     }
 
     boolean nivelOk(Vaga v) {

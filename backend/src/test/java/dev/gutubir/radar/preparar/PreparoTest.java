@@ -59,6 +59,13 @@ class PreparoTest {
     }
 
     @Test
+    void nomeDoPdfSemEmoji() {
+        Vaga v = Vaga.nova("gupy", "Dev", "VENHA SER #SANGUELARANJA 🧡🚀", "", "", "remoto", "https://x/1", "", null);
+        assertThat(PreparoService.nomePdf(perfil, v))
+                .isEqualTo("Curriculo Rafael da Silva Gutubir - VENHA SER SANGUELARANJA.pdf");
+    }
+
+    @Test
     void pdfEhGerado() {
         CurriculoAdaptado cv = new MontadorCurriculo(semIa, checagem).montar(perfil, vagaJava);
         byte[] pdf = new RenderizadorPdf().gerar(cv);

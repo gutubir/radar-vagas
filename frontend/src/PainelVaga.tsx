@@ -1,0 +1,201 @@
+import { useEffect, useState } from 'react'
+import { api, type Preparo, type Resposta, type Status, type Vaga } from './api'
+import { rotuloStatus } from './App'
+
+interface Props {
+  vaga: Vaga
+  iaDisponivel: boolean
+  onMudou: (v: Vaga) => void
+}
+
+const STATUS: Status[] = ['NOVA', 'PREPARADA', 'CANDIDATADO', 'DESCARTADA']
+
+export function PainelVaga({ vaga, iaDisponivel, onMudou }: Props) {
+  const [preparo, setPreparo] = useState<Preparo | null>(null)
+  const [preparando, setPreparando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [pergunta, setPergunta] = useState('')
+  const [perguntando, setPerguntando] = useState(false)
+  const [descricaoAberta, setDescricaoAberta] = useState(false)
+
+  useEffect(() => {
+    api.detalhe(vaga.id).then((d) => setPreparo(d.preparo)).catch(() => {})
+  }, [vaga.id])
+
+  async function preparar() {
+    setPreparando(true)
+    setErro(null)
+    try {
+      setPreparo(await api.preparar(vaga.id))
+      if (vaga.status === 'NOVA') onMudou({ ...vaga, status: 'PREPARADA' })
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setPreparando(false)
+    }
+  }
+
+  async function mudarStatus(s: Status) {
+    try {
+      onMudou(await api.status(vaga.id, s))
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+
+  async function perguntar() {
+    if (!pergunta.trim()) return
+    setPerguntando(true)
+    try {
+      const r = await api.perguntar(vaga.id, pergunta)
+      setPreparo((p) => (p ? { ...p, respostas: [...p.respostas, r] } : p))
+      setPergunta('')
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setPerguntando(false)
+    }
+  }
+
+  const tem = vaga.obrigatorias.filter((t) => !vaga.faltando.includes(t))
+  const local =
+    vaga.modelo === 'remoto' ? 'Remoto' : `${vaga.modelo === 'hibrido' ? 'Híbrido' : 'Presencial'} em ${vaga.cidade}`
+
+  return (
+    <article className="painel">
+      <header className="painel-cabeca">
+        <h2>{vaga.titulo}</h2>
+        <p className="painel-meta">
+          {vaga.empresa || 'Empresa não informada'}, {local}
+          {vaga.publicadaEm && <>, publicada em {new Date(vaga.publicadaEm).toLocaleDateString('pt-BR')}</>}
+        </p>
+        <div className="painel-acoes">
+          <button className="btn primario" onClick={preparar} disabled={preparando}>
+            {preparando ? 'Preparando…' : preparo ? 'Preparar de novo' : 'Preparar candidatura'}
+          </button>
+          <a className="btn secundario" href={vaga.url.startsWith('http') ? vaga.url : undefined} target="_blank" rel="noreferrer">
+            Abrir vaga no site
+          </a>
+          <label className="status">
+            Situação{' '}
+            <select value={vaga.status} onChange={(e) => mudarStatus(e.target.value as Status)}>
+              {STATUS.map((s) => (
+                <option key={s} value={s}>
+                  {rotuloStatus(s)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {preparando && (
+          <p className="nota">
+            {iaDisponivel
+              ? 'A IA está adaptando o currículo e as respostas. Leva uns 30 segundos.'
+              : 'Montando o currículo sem IA (a chave não está configurada).'}
+          </p>
+        )}
+        {erro && (
+          <p className="erro" role="alert">
+            {erro}
+          </p>
+        )}
+      </header>
+
+      <section className="techs">
+        <h3>O que a vaga pede</h3>
+        <ul className="chips">
+          {tem.map((t) => (
+            <li key={t} className="chip tem">
+              {t}
+            </li>
+          ))}
+          {vaga.faltando.map((t) => (
+            <li key={t} className="chip falta" title="Não está no seu perfil">
+              {t}
+            </li>
+          ))}
+          {vaga.obrigatorias.length === 0 && <li className="nota">Não achei tecnologias na descrição.</li>}
+        </ul>
+        {vaga.desejaveis.length > 0 && (
+          <p className="desejaveis">Diferenciais: {vaga.desejaveis.join(', ')}</p>
+        )}
+      </section>
+
+      {preparo && (
+        <section className="preparo">
+          <div className="preparo-cv">
+            <h3>Currículo para esta vaga</h3>
+            <a className="btn secundario" href={api.pdfUrl(vaga.id) + `?t=${Date.now()}`} target="_blank" rel="noreferrer">
+              Abrir PDF
+            </a>
+            <p className="nota">
+              {preparo.usouIa ? 'Textos reescritos pela IA a partir do seu perfil.' : 'Montado sem IA, com o texto do seu perfil.'}{' '}
+              Salvo em <code>{preparo.pasta}</code>
+            </p>
+          </div>
+          {preparo.avisos.length > 0 && (
+            <ul className="avisos">
+              {preparo.avisos.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+          )}
+          <h3>Respostas</h3>
+          {preparo.respostas.map((r, i) => (
+            <CartaoResposta key={i} resposta={r} />
+          ))}
+          <div className="perguntar">
+            <label htmlFor="pergunta">Apareceu outra pergunta? Cole aqui.</label>
+            <textarea
+              id="pergunta"
+              rows={3}
+              value={pergunta}
+              onChange={(e) => setPergunta(e.target.value)}
+              placeholder="Ex.: Conte sobre uma situação em que você resolveu um problema difícil."
+            />
+            <button className="btn secundario" onClick={perguntar} disabled={perguntando || !pergunta.trim()}>
+              {perguntando ? 'Escrevendo…' : 'Escrever resposta'}
+            </button>
+          </div>
+        </section>
+      )}
+
+      <section className="descricao">
+        <button className="link" onClick={() => setDescricaoAberta(!descricaoAberta)} aria-expanded={descricaoAberta}>
+          {descricaoAberta ? 'Esconder descrição da vaga' : 'Ver descrição da vaga'}
+        </button>
+        {descricaoAberta && <pre className="descricao-texto">{vaga.descricao}</pre>}
+      </section>
+    </article>
+  )
+}
+
+function CartaoResposta({ resposta }: { resposta: Resposta }) {
+  const [texto, setTexto] = useState(resposta.texto)
+  const [copiado, setCopiado] = useState(false)
+  const pendente = texto.includes('[COMPLETAR')
+
+  async function copiar() {
+    await navigator.clipboard.writeText(texto)
+    setCopiado(true)
+    setTimeout(() => setCopiado(false), 1500)
+  }
+
+  return (
+    <div className={`resposta ${pendente ? 'pendente' : ''}`}>
+      <p className="resposta-pergunta">{resposta.pergunta}</p>
+      <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={Math.min(10, 2 + Math.ceil(texto.length / 70))} />
+      <div className="resposta-rodape">
+        {pendente && <span className="nota">Complete os trechos marcados antes de enviar.</span>}
+        {resposta.avisos.map((a) => (
+          <span key={a} className="aviso-curto">
+            {a}
+          </span>
+        ))}
+        <button className="btn mini" onClick={copiar}>
+          {copiado ? 'Copiado' : 'Copiar'}
+        </button>
+      </div>
+    </div>
+  )
+}

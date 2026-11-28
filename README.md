@@ -1,0 +1,75 @@
+# Radar de Vagas
+
+Ferramenta pessoal que procura vagas de **desenvolvedor júnior** (remoto no Brasil ou na Grande Florianópolis),
+separa em **Combina / Quase lá / Fora** comparando com o meu perfil real, e prepara cada candidatura:
+**currículo adaptado em PDF** e **rascunhos das respostas** que as empresas pedem. Eu reviso e clico em
+"candidatar". Ela nunca se candidata sozinha nem faz login em site nenhum.
+
+Toda semana, um relatório mostra as tecnologias que mais apareceram nas vagas e quais eu ainda não tenho,
+com ideias de projeto para aprender.
+
+**Stack:** Java 17 + Spring Boot 4 · SQLite · React + TypeScript (Vite) · Jsoup · OpenHTMLtoPDF · API do Claude (Anthropic).
+
+## Como usar
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\iniciar.ps1
+```
+
+Abre em http://localhost:8080. Na primeira vez gera o `.jar` (precisa do JDK 17+). Ao abrir, se ainda não
+buscou vagas hoje, busca sozinho.
+
+- **Gupy**: busca automática (API pública do portal, sem login).
+- **LinkedIn e Indeed**: bloqueiam leitura automática. A tela tem links de busca já filtrados; achou uma vaga
+  boa, use **Colar vaga** (link + texto) e ela entra na lista classificada.
+
+### Ligar a IA (opcional)
+
+Sem chave, tudo funciona e o currículo e as respostas saem do texto do perfil, com `[COMPLETAR: ...]` onde falta
+informação. Com a chave, o Claude reescreve resumo, experiências, projetos e respostas para cada vaga.
+
+1. Crie uma chave em https://console.anthropic.com (é paga por uso: alguns centavos por candidatura).
+2. Crie o arquivo `.env` na raiz do projeto com a linha `ANTHROPIC_API_KEY=sua-chave`. (O `.env` não vai para o git.)
+
+### Coleta diária mesmo com o Radar fechado
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\agendar.ps1
+```
+
+Cria a tarefa "Radar de Vagas - coleta" no Agendador do Windows (todo dia às 8h, log em `dados\coleta.log`).
+
+## O perfil é a fonte da verdade
+
+`perfil.yaml` guarda contato, formação, experiências, projetos e habilidades **com nível**
+(`usa`, `basico`, `estudo`). Nada entra no currículo ou nas respostas que não esteja lá: depois que a IA escreve,
+uma checagem procura tecnologias fora do perfil e, no currículo, descarta o trecho (fica o texto original) com um
+aviso. Editou o perfil? As faixas são recalculadas (`POST /api/perfil/reclassificar`).
+
+Preencha também `respostas:` (pretensão salarial, disponibilidade, início, motivações): a IA não chuta esses dados.
+
+## Como as faixas funcionam
+
+As tecnologias da vaga são reconhecidas por um dicionário (com apelidos: "SpringBoot", "JS", "Postgres"…) e
+separadas em obrigatórias e diferenciais pelos títulos de seção da descrição. Só as obrigatórias decidem:
+`usa`/`basico` contam como "tem", `estudo` vale meio ponto.
+
+| Faixa | Regra |
+|---|---|
+| Combina | não falta nada (ou só uma em estudo) |
+| Quase lá | faltam 1 ou 2 |
+| Fora | faltam 3+, ou nenhuma obrigatória atendida |
+
+Filtros da coleta: júnior/estágio/trainee no título (ou na descrição, se o título não diz o nível), sem
+pleno/sênior; remoto no Brasil, ou presencial/híbrido em Florianópolis, São José, Palhoça, Biguaçu e Santo Amaro
+da Imperatriz; em português; publicada nos últimos 60 dias.
+
+## Desenvolvimento
+
+```powershell
+cd backend; .\mvnw.cmd test          # testes do backend
+cd frontend; npm install; npm run dev  # tela em http://localhost:5173 (usa a API em :8080)
+cd frontend; npm run build             # gera a tela dentro do backend (src/main/resources/static)
+```
+
+Design e plano: `docs/design.md` e `docs/plano.md`.

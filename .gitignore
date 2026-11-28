@@ -5,4 +5,3 @@ target/
 node_modules/
 frontend/dist/
 .superpowers/
-backend/src/main/resources/static/
