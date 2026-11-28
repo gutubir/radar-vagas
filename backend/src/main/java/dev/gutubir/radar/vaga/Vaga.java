@@ -53,6 +53,7 @@ public record Vaga(
      */
     public static String idPara(String fonte, String url) {
         String base = url;
+        String origem = fonte;
         try {
             URI u = URI.create(url.trim());
             String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
@@ -61,6 +62,7 @@ public record Vaga(
                 String jobId = jobIdGupy(u.getPath());
                 if (jobId != null) {
                     base = "gupy-job:" + jobId;
+                    origem = "gupy"; // a mesma vaga da Gupy divulgada por outro site não duplica
                 }
             }
         } catch (IllegalArgumentException e) {
@@ -70,7 +72,7 @@ public record Vaga(
             }
         }
         try {
-            byte[] h = MessageDigest.getInstance("SHA-256").digest((fonte + "|" + base).getBytes(StandardCharsets.UTF_8));
+            byte[] h = MessageDigest.getInstance("SHA-256").digest((origem + "|" + base).getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(h, 0, 8);
         } catch (Exception e) {
             throw new IllegalStateException(e);

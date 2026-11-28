@@ -35,6 +35,26 @@ class FiltroVagasTest {
     }
 
     @Test
+    void soVagaDeDesenvolvimento() {
+        // o Remotar devolve vagas de outras áreas para a busca "estágio"
+        assertThat(filtro.aceita(v("Estágio em Recursos Humanos", "", "remoto", "Estágio em RH."))).isFalse();
+        assertThat(filtro.aceita(v("Estagiário Designer Gráfico Digital", "", "remoto", "Estágio."))).isFalse();
+        assertThat(filtro.aceita(v("Analista de Inbound Marketing Júnior", "", "remoto", "Vaga júnior."))).isFalse();
+        assertThat(filtro.aceita(v("Enterprise Architect", "", "remoto", "Vaga júnior."))).isFalse();
+
+        assertThat(filtro.aceita(v("Desenvolvedor(a) Fullstack Júnior", "", "remoto", "Vaga."))).isTrue();
+        assertThat(filtro.aceita(v("Estágio — Inteligência Artificial e Desenvolvimento Full Stack", "", "remoto",
+                "Estágio."))).isTrue();
+        assertThat(filtro.aceita(v("Software Engineer Jr", "", "remoto", "Vaga."))).isTrue();
+        assertThat(filtro.aceita(v("Trainee de Qualidade (QA / Testes)", "", "remoto", "Trainee."))).isTrue();
+        assertThat(filtro.aceita(v("Programador Júnior", "", "remoto", "Vaga."))).isTrue();
+        assertThat(filtro.aceita(v("Engenheiro de Dados Azure Júnior", "", "remoto", "Vaga."))).isTrue();
+        // título sem área, mas a descrição deixa claro que é desenvolvimento
+        assertThat(filtro.aceita(v("Acelera ZG - Estágio", "", "remoto",
+                "Programa para pessoas desenvolvedoras iniciantes."))).isTrue();
+    }
+
+    @Test
     void plSqlNoTituloNaoEhPleno() {
         assertThat(filtro.aceita(v("Desenvolvedor PL/SQL Júnior", "", "remoto", "Vaga."))).isTrue();
     }

@@ -20,6 +20,10 @@ Abre em http://localhost:8080. Na primeira vez gera o `.jar` (precisa do JDK 17+
 buscou vagas hoje, busca sozinho.
 
 - **Gupy**: busca automática (API pública do portal, sem login).
+- **Remotar** (remotar.com.br): busca automática de vagas remotas no Brasil (API pública do site).
+- **GitHub**: issues abertas de backend-br/vagas, frontendbr/vagas, react-brasil/vagas e soujava/vagas-java.
+  Sem token o GitHub permite 60 pedidos por hora (a coleta usa 4); com `GITHUB_TOKEN` no ambiente, mais.
+- Só entram vagas de desenvolvimento (ou QA/dados): o Remotar devolve vagas de RH, marketing etc. e o filtro tira.
 - **LinkedIn e Indeed**: bloqueiam leitura automática. A tela tem links de busca já filtrados; achou uma vaga
   boa, use **Colar vaga** (link + texto) e ela entra na lista classificada.
 

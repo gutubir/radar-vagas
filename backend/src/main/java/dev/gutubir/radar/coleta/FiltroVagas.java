@@ -18,7 +18,7 @@ public class FiltroVagas {
 
     private static final Pattern NIVEL_ACIMA = Pattern.compile(
             "\\b(pleno|senior|sr|lead|lider|tech lead|especialista|coordenador|coordenadora|gerente|principal"
-                    + "|staff|arquiteto|arquiteta|head)\\b|\\b(ii|iii|iv)\\s*$|\\s(ii|iii|iv)\\b");
+                    + "|staff|arquiteto|arquiteta|architect|head)\\b|\\b(ii|iii|iv)\\s*$|\\s(ii|iii|iv)\\b");
     private static final Pattern NIVEL_JUNIOR = Pattern.compile(
             "\\b(junior|jr|estagio|estagiario|estagiaria|trainee|aprendiz|jovem aprendiz|iniciante|entry level)\\b");
     private static final Pattern EXIGE_MORAR = Pattern.compile(
@@ -34,8 +34,23 @@ public class FiltroVagas {
     /** Anúncio mais velho que isso costuma estar parado ou esquecido aberto. */
     static final java.time.Duration IDADE_MAXIMA = java.time.Duration.ofDays(60);
 
+    /** Palavras de título que indicam vaga de desenvolvimento (ou área vizinha: QA, dados). */
+    private static final Pattern AREA_DEV_TITULO = Pattern.compile(
+            "\\b(desenvolv\\w*|programad\\w*|programacao|developer|dev|devs|software|front ?end|back ?end"
+                    + "|full ?stack|mobile|android|ios|web|qa|testes?|dados|data|sistemas|java|python|php"
+                    + "|javascript|typescript|react|angular|node|golang|kotlin|flutter|delphi|cobol|sql|net)\\b");
+    private static final Pattern AREA_DEV_DESCRICAO = Pattern.compile(
+            "\\b(desenvolvedor\\w*|desenvolvedora\\w*|desenvolvimento de (software|sistemas|aplicacoes)|programacao)\\b");
+
     public boolean aceita(Vaga v) {
-        return recente(v) && nivelOk(v) && localOk(v) && !emIngles(v);
+        return recente(v) && areaDev(v) && nivelOk(v) && localOk(v) && !emIngles(v);
+    }
+
+    /** Sites com busca solta (Remotar) devolvem vagas de RH, marketing, design: só fica o que é desenvolvimento. */
+    boolean areaDev(Vaga v) {
+        String titulo = Textos.normalizar(v.titulo()).replaceAll("[()\\[\\]/|,.\\-—]", " ");
+        return AREA_DEV_TITULO.matcher(titulo).find()
+                || AREA_DEV_DESCRICAO.matcher(Textos.normalizar(v.descricao())).find();
     }
 
     boolean recente(Vaga v) {

@@ -64,5 +64,7 @@ class VagaRepositoryTest {
         String doPortal = "https://vemprabip.gupy.io/job/eyJqb2JJZCI6MTI4NDQ4NDksInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal";
         String daEmpresa = "https://vemprabip.gupy.io/jobs/12844849?jobBoardSource=gupy_portal";
         assertThat(Vaga.idPara("gupy", doPortal)).isEqualTo(Vaga.idPara("gupy", daEmpresa));
+        // o Remotar também divulga vagas da Gupy: a mesma vaga não pode aparecer duas vezes
+        assertThat(Vaga.idPara("remotar", daEmpresa)).isEqualTo(Vaga.idPara("gupy", daEmpresa));
     }
 }
