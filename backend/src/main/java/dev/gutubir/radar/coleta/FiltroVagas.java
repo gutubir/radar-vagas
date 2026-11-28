@@ -1,0 +1,78 @@
+package dev.gutubir.radar.coleta;
+
+import dev.gutubir.radar.vaga.Vaga;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.springframework.stereotype.Component;
+
+/**
+ * Regras do design: júnior/estágio/trainee; remoto no Brasil ou presencial/híbrido na Grande Florianópolis;
+ * nada de vaga em inglês ou "remoto" que exige morar em outro lugar.
+ */
+@Component
+public class FiltroVagas {
+
+    public static final List<String> CIDADES = List.of("florianopolis", "sao jose", "palhoca", "biguacu",
+            "santo amaro da imperatriz");
+
+    private static final Pattern NIVEL_ACIMA = Pattern.compile(
+            "\\b(pleno|senior|sr|lead|lider|tech lead|especialista|coordenador|coordenadora|gerente|principal"
+                    + "|staff|arquiteto|arquiteta|head)\\b|\\b(ii|iii|iv)\\s*$|\\s(ii|iii|iv)\\b");
+    private static final Pattern NIVEL_JUNIOR = Pattern.compile(
+            "\\b(junior|jr|estagio|estagiario|estagiaria|trainee|aprendiz|jovem aprendiz|iniciante|entry level)\\b");
+    private static final Pattern EXIGE_MORAR = Pattern.compile(
+            "\\b(residir|morar|residente|residencia|resida|more)\\s+(em|na|no|nas|nos|proximo|proxima|perto)\\b(.{0,80})");
+    private static final Set<String> ACEITOS_MORADIA = Set.of("brasil", "santa catarina", " sc", "florianopolis",
+            "sao jose", "palhoca", "biguacu", "grande florianopolis", "qualquer");
+    private static final Pattern PALAVRAS_EN = Pattern.compile("\\b(the|and|with|you|your|we|our|will|experience|team)\\b");
+    private static final Pattern PALAVRAS_PT = Pattern.compile("\\b(de|com|para|voce|nos|nossa|nosso|experiencia|equipe|uma)\\b");
+
+    public boolean aceita(Vaga v) {
+        return nivelOk(v) && localOk(v) && !emIngles(v);
+    }
+
+    boolean nivelOk(Vaga v) {
+        String titulo = Textos.normalizar(v.titulo()).replaceAll("[()\\[\\]/|,.-]", " ");
+        if (NIVEL_ACIMA.matcher(titulo).find()) {
+            return false;
+        }
+        if (NIVEL_JUNIOR.matcher(titulo).find()) {
+            return true;
+        }
+        // Título sem nível: só passa se a descrição falar em júnior/estágio e não pedir anos de experiência.
+        String desc = Textos.normalizar(v.descricao());
+        boolean pedeJunior = NIVEL_JUNIOR.matcher(desc).find();
+        boolean pedeMuitosAnos = Pattern.compile("\\b([3-9]|1[0-9])\\+?\\s*anos").matcher(desc).find();
+        return pedeJunior && !pedeMuitosAnos;
+    }
+
+    boolean localOk(Vaga v) {
+        String modelo = v.modelo() == null ? "" : v.modelo();
+        if (modelo.equals("remoto")) {
+            return !exigeMorarForaDaRegiao(v.descricao());
+        }
+        String cidade = Textos.normalizar(v.cidade()).strip();
+        return CIDADES.contains(cidade);
+    }
+
+    private boolean exigeMorarForaDaRegiao(String descricao) {
+        Matcher m = EXIGE_MORAR.matcher(Textos.normalizar(descricao));
+        while (m.find()) {
+            String trecho = " " + m.group(3);
+            boolean aceito = ACEITOS_MORADIA.stream().anyMatch(trecho::contains);
+            if (!aceito) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    boolean emIngles(Vaga v) {
+        String texto = Textos.normalizar(v.titulo() + " " + v.descricao());
+        long en = PALAVRAS_EN.matcher(texto).results().count();
+        long pt = PALAVRAS_PT.matcher(texto).results().count();
+        return en >= 5 && en > pt;
+    }
+}
