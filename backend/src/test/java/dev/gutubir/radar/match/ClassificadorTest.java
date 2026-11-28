@@ -15,7 +15,7 @@ class ClassificadorTest {
     Perfil perfil = new Perfil(null, null, null, null, null,
             Map.of("Java", Nivel.USA, "Spring Boot", Nivel.USA, "SQL", Nivel.USA, "React", Nivel.USA,
                     "Docker", Nivel.BASICO, "C#", Nivel.ESTUDO, "Git", Nivel.USA),
-            null, null, null);
+            null, null, null, null);
     Classificador c = new Classificador();
 
     Classificacao classificar(List<String> obrig, List<String> desej) {

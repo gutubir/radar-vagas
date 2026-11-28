@@ -854,3 +854,25 @@ code {
     animation: none !important;
   }
 }
+
+.botoes-pdf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.salvo {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.gupy-lista {
+  margin: 0.3rem 0 0;
+  padding-left: 1.3rem;
+}
+
+.gupy-lista li {
+  margin: 0.25rem 0;
+}

@@ -15,7 +15,8 @@ public record Perfil(
         Map<String, Nivel> habilidades,
         List<String> idiomas,
         List<String> complementares,
-        Respostas respostas) {
+        Respostas respostas,
+        List<String> gupy) {
 
     public Perfil {
         formacao = formacao == null ? List.of() : List.copyOf(formacao);
@@ -25,6 +26,7 @@ public record Perfil(
         idiomas = idiomas == null ? List.of() : List.copyOf(idiomas);
         complementares = complementares == null ? List.of() : List.copyOf(complementares);
         respostas = respostas == null ? new Respostas(null, null, null, null, null) : respostas;
+        gupy = gupy == null ? List.of() : List.copyOf(gupy);
     }
 
     public record Contato(String nome, String cidade, String telefone, String email, String github, String linkedin) {}

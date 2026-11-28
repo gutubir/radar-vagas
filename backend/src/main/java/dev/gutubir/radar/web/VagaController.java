@@ -5,6 +5,8 @@ import dev.gutubir.radar.coleta.ImportadorManual;
 import dev.gutubir.radar.coleta.ResultadoColeta;
 import dev.gutubir.radar.preparar.PreparoService;
 import dev.gutubir.radar.preparar.Resposta;
+import dev.gutubir.radar.preparar.SugestaoGupy;
+import dev.gutubir.radar.perfil.PerfilService;
 import dev.gutubir.radar.salario.EstimadorSalario;
 import dev.gutubir.radar.salario.Salario;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -48,10 +50,14 @@ public class VagaController {
     private final ImportadorManual importador;
     private final PreparoService preparo;
     private final EstimadorSalario salarios;
+    private final SugestaoGupy gupy;
+    private final PerfilService perfis;
 
     public VagaController(VagaRepository repo, ColetaService coleta, ImportadorManual importador,
-            PreparoService preparo, EstimadorSalario salarios) {
+            PreparoService preparo, EstimadorSalario salarios, SugestaoGupy gupy, PerfilService perfis) {
         this.salarios = salarios;
+        this.gupy = gupy;
+        this.perfis = perfis;
         this.repo = repo;
         this.coleta = coleta;
         this.importador = importador;
@@ -72,6 +78,7 @@ public class VagaController {
         Vaga v = repo.buscar(id).orElseThrow(() -> new NoSuchElementException("Vaga não encontrada"));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("vaga", ver(v));
+        out.put("gupy", gupy.escolher(perfis.atual().gupy(), v));
         out.put("preparo", preparo.carregar(id).orElse(null));
         return out;
     }
@@ -109,6 +116,23 @@ public class VagaController {
             throw new IllegalArgumentException("Cole a pergunta.");
         }
         return preparo.perguntar(id, pedido.pergunta().strip());
+    }
+
+    /** Salva o PDF em curriculos/<Empresa - Cargo>/ e devolve onde ficou. */
+    @PostMapping("/vagas/{id}/salvar-pdf")
+    public Map<String, String> salvarPdf(@PathVariable String id) {
+        Path arquivo = preparo.salvarNaPasta(id);
+        return Map.of("arquivo", arquivo.toString(), "pasta", arquivo.getParent().toString());
+    }
+
+    /** Abre a pasta do currículo salvo no Explorador de Arquivos do Windows. */
+    @PostMapping("/vagas/{id}/abrir-pasta")
+    public ResponseEntity<Void> abrirPasta(@PathVariable String id) throws java.io.IOException {
+        Path pasta = preparo.salvarNaPasta(id).getParent();
+        if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
+            new ProcessBuilder("explorer.exe", pasta.toString()).start();
+        }
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/vagas/{id}/curriculo.pdf")

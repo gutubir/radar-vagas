@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, emReais, faixaEmReais, type Preparo, type Resposta, type Status, type Vaga } from './api'
+import { api, emReais, faixaEmReais, type EscolhaGupy, type Preparo, type Resposta, type Status, type Vaga } from './api'
 import { rotuloStatus } from './App'
 
 interface Props {
@@ -18,10 +18,35 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
   const [pergunta, setPergunta] = useState('')
   const [perguntando, setPerguntando] = useState(false)
   const [descricaoAberta, setDescricaoAberta] = useState(false)
+  const [gupy, setGupy] = useState<EscolhaGupy[]>([])
+  const [salvo, setSalvo] = useState<string | null>(null)
 
   useEffect(() => {
-    api.detalhe(vaga.id).then((d) => setPreparo(d.preparo)).catch(() => {})
+    api
+      .detalhe(vaga.id)
+      .then((d) => {
+        setPreparo(d.preparo)
+        setGupy(d.gupy ?? [])
+      })
+      .catch(() => {})
   }, [vaga.id])
+
+  async function salvarPdf() {
+    setErro(null)
+    try {
+      setSalvo((await api.salvarPdf(vaga.id)).arquivo)
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+
+  async function abrirPasta() {
+    try {
+      await api.abrirPasta(vaga.id)
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
 
   async function preparar() {
     setPreparando(true)
@@ -122,6 +147,20 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
         )}
       </section>
 
+      {gupy.length > 0 && (
+        <section className="gupy">
+          <h3>Personalização na Gupy</h3>
+          <p className="nota">Escolha estas {gupy.length === 3 ? '3' : gupy.length} habilidades do seu perfil:</p>
+          <ol className="gupy-lista">
+            {gupy.map((g) => (
+              <li key={g.habilidade}>
+                <strong>{g.habilidade}</strong> <span className="nota">{g.motivo}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       <section className="salario">
         <h3>Salário</h3>
         <p className="salario-faixa">
@@ -138,9 +177,22 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
         <section className="preparo">
           <div className="preparo-cv">
             <h3>Currículo para esta vaga</h3>
-            <a className="btn secundario" href={api.pdfUrl(vaga.id) + `?t=${Date.now()}`} target="_blank" rel="noreferrer">
-              Abrir PDF
-            </a>
+            <div className="botoes-pdf">
+              <a className="btn secundario" href={api.pdfUrl(vaga.id) + `?t=${Date.now()}`} target="_blank" rel="noreferrer">
+                Abrir PDF
+              </a>
+              <button className="btn primario" onClick={salvarPdf}>
+                Salvar na pasta de currículos
+              </button>
+            </div>
+            {salvo && (
+              <p className="salvo">
+                Salvo em <code>{salvo}</code>{' '}
+                <button className="link" onClick={abrirPasta}>
+                  Abrir pasta
+                </button>
+              </p>
+            )}
             <p className="nota">
               {preparo.usouIa ? 'Textos reescritos pela IA a partir do seu perfil.' : 'Montado sem IA, com o texto do seu perfil.'}{' '}
               Salvo em <code>{preparo.pasta}</code>

@@ -60,10 +60,17 @@ class PreparoTest {
     }
 
     @Test
-    void nomeDoPdfSemEmoji() {
-        Vaga v = Vaga.nova("gupy", "Dev", "VENHA SER #SANGUELARANJA 🧡🚀", "", "", "remoto", "https://x/1", "", null);
-        assertThat(PreparoService.nomePdf(perfil, v))
-                .isEqualTo("Curriculo Rafael da Silva Gutubir - VENHA SER SANGUELARANJA.pdf");
+    void nomeDoPdfNaoTemAEmpresa() {
+        // o recrutador vê o nome do arquivo: não pode parecer feito só para aquela vaga
+        assertThat(PreparoService.nomePdf(perfil)).isEqualTo("Curriculo Rafael da Silva Gutubir.pdf");
+    }
+
+    @Test
+    void pastaDoCurriculoTemEmpresaECargoParaVoceAcharSemEmoji() {
+        Vaga v = Vaga.nova("gupy", "Trainee de Qualidade (QA / Testes)", "VENHA SER #SANGUELARANJA 🧡🚀", "", "",
+                "remoto", "https://x/1", "", null);
+        assertThat(PreparoService.pastaCurriculo(v))
+                .isEqualTo("VENHA SER SANGUELARANJA - Trainee de Qualidade (QA Testes)");
     }
 
     @Test

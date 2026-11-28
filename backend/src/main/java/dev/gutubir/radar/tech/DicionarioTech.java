@@ -92,6 +92,9 @@ public class DicionarioTech {
         add("Redes TCP/IP", "tcp\\s*/\\s*ip");
         add("COBOL", "cobol");
         add("UiPath", "ui\\s*path");
+        add("GLPI", "glpi");
+        // Scrum é metodologia, mas vaga júnior pede muito e o Rafael tem: conta a favor
+        add("Scrum", "scrum");
         // "Go" sozinho só em maiúscula, para não pegar o verbo em inglês
         padroes.put("Go", Pattern.compile(
                 "(?i:" + ANTES + "golang" + DEPOIS + ")|(?<![\\p{L}\\p{N}])Go(?![\\p{L}\\p{N}!-])"));

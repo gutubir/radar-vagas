@@ -32,6 +32,11 @@ export interface Salario {
   explicacao: string
 }
 
+export interface EscolhaGupy {
+  habilidade: string
+  motivo: string
+}
+
 export interface Resposta {
   pergunta: string
   texto: string
@@ -108,7 +113,10 @@ async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   vagas: () => pedir<Vaga[]>('/api/vagas'),
-  detalhe: (id: string) => pedir<{ vaga: Vaga; preparo: Preparo | null }>(`/api/vagas/${id}`),
+  detalhe: (id: string) =>
+    pedir<{ vaga: Vaga; preparo: Preparo | null; gupy: EscolhaGupy[] }>(`/api/vagas/${id}`),
+  salvarPdf: (id: string) => pedir<{ arquivo: string; pasta: string }>(`/api/vagas/${id}/salvar-pdf`, { method: 'POST' }),
+  abrirPasta: (id: string) => pedir<void>(`/api/vagas/${id}/abrir-pasta`, { method: 'POST' }),
   coletar: () => pedir<ResultadoColeta>('/api/coletar', { method: 'POST' }),
   ultimaColeta: () => pedir<ResultadoColeta | undefined>('/api/coletar/ultima'),
   importar: (url: string, texto: string) =>

@@ -88,3 +88,10 @@ Cada vaga mostra a faixa salarial: o valor escrito na vaga (quando ela informa) 
 (estágio R$ 1.600-2.500, trainee R$ 3.000-7.500, júnior CLT R$ 3.000-5.000; PJ ~40% a mais). A resposta de
 pretensão salarial usa essa sugestão enquanto `respostas.pretensaoSalarial` do `perfil.yaml` estiver vazio.
 As fontes das faixas estão em `EstimadorSalario.java`.
+
+## Gupy e currículos
+
+- `gupy:` no `perfil.yaml` é a lista de habilidades do seu perfil da Gupy (nome exato de lá, até 30). Na
+  personalização da candidatura, o painel da vaga mostra as 3 que mais combinam.
+- **Salvar na pasta de currículos** copia o PDF para `curriculos/<Empresa - Cargo>/Curriculo <seu nome>.pdf`.
+  O nome do arquivo não tem a empresa (o recrutador vê o nome do anexo). A pasta `curriculos/` não vai para o Git.

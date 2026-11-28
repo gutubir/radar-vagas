@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class RelatorioSemanalTest {
 
     Perfil perfil = new Perfil(null, null, null, null, null, Map.of("Java", Nivel.USA, "C#", Nivel.ESTUDO), null,
-            null, null);
+            null, null, null);
 
     static Vaga v(String id, List<String> obrig, List<String> desej, Faixa faixa, List<String> faltando, String quando) {
         return new Vaga(id, "gupy", "Dev " + id, "E", "", "", "remoto", "https://x/" + id, "", null,
