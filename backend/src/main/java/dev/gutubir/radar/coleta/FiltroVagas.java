@@ -53,8 +53,21 @@ public class FiltroVagas {
                 || AREA_DEV_DESCRICAO.matcher(Textos.normalizar(v.descricao())).find();
     }
 
+    private static final Pattern ANO = Pattern.compile("\\b(20\\d{2})\\b");
+
     boolean recente(Vaga v) {
-        return v.publicadaEm() == null || v.publicadaEm().isAfter(java.time.Instant.now().minus(IDADE_MAXIMA));
+        if (v.publicadaEm() != null && !v.publicadaEm().isAfter(java.time.Instant.now().minus(IDADE_MAXIMA))) {
+            return false;
+        }
+        // "025/2025 (LAB)- Estágio...": ano passado no título é processo seletivo antigo que ficou no ar
+        int anoAtual = java.time.Year.now(java.time.ZoneId.of("America/Sao_Paulo")).getValue();
+        Matcher m = ANO.matcher(v.titulo() == null ? "" : v.titulo());
+        while (m.find()) {
+            if (Integer.parseInt(m.group(1)) < anoAtual) {
+                return false;
+            }
+        }
+        return true;
     }
 
     boolean nivelOk(Vaga v) {

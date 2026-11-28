@@ -35,6 +35,16 @@ class FiltroVagasTest {
     }
 
     @Test
+    void anoPassadoNoTituloEhProcessoVelho() {
+        int ano = java.time.Year.now().getValue();
+        assertThat(filtro.aceita(v("025/" + (ano - 1) + " (LAB)- Estágio em Desenvolvimento Full Stack", "", "remoto",
+                "Estágio."))).isFalse();
+        assertThat(filtro.aceita(v("Programa de Estágio em Desenvolvimento " + (ano + 1), "", "remoto", "Estágio.")))
+                .isTrue();
+        assertThat(filtro.aceita(v("Estágio em Desenvolvimento " + ano, "", "remoto", "Estágio."))).isTrue();
+    }
+
+    @Test
     void soVagaDeDesenvolvimento() {
         // o Remotar devolve vagas de outras áreas para a busca "estágio"
         assertThat(filtro.aceita(v("Estágio em Recursos Humanos", "", "remoto", "Estágio em RH."))).isFalse();

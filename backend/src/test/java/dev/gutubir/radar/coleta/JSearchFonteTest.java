@@ -19,7 +19,7 @@ class JSearchFonteTest {
     void converteVagasDoGoogleComOSiteDeOrigem() throws Exception {
         List<Vaga> vagas = JSearchFonte.converter(Files.readString(Path.of("src/test/resources/jsearch.json")));
 
-        assertThat(vagas).hasSize(2); // a 3ª não tem link de candidatura
+        assertThat(vagas).hasSize(2); // a 3ª não tem link nem data
         Vaga linkedin = vagas.get(0);
         assertThat(linkedin.fonte()).isEqualTo("linkedin");
         assertThat(linkedin.titulo()).isEqualTo("Desenvolvedor Java Júnior");
@@ -37,6 +37,18 @@ class JSearchFonteTest {
         // a API v2 manda a data como texto ("há 3 dias")
         assertThat(indeed.publicadaEm()).isBetween(java.time.Instant.now().minus(java.time.Duration.ofDays(4)),
                 java.time.Instant.now().minus(java.time.Duration.ofDays(2)));
+    }
+
+    @Test
+    void vagaSemDataNaoEntra() {
+        // o Google omite a data de anúncios velhos (apareceu vaga de 2023 assim)
+        String json = """
+                {"data":{"jobs":[{"job_title":"Desenvolvedor BackEnd Java Jr","employer_name":"E",
+                  "job_publisher":"Indeed","job_apply_link":"https://br.indeed.com/viewjob?jk=1",
+                  "job_description":"Java","job_is_remote":true,"job_posted_at":null,
+                  "job_posted_at_datetime_utc":null}]}}
+                """;
+        assertThat(JSearchFonte.converter(json)).isEmpty();
     }
 
     @Test

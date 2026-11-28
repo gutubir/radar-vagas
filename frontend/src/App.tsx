@@ -43,15 +43,24 @@ function dataParaOrdem(v: Vaga) {
 
 /** Vaga que você já preparou ou em que já se candidatou nunca some por idade. */
 function antiga(v: Vaga) {
-  const d = diasDesde(v.publicadaEm)
+  // sem data de publicação, conta desde que o Radar achou a vaga
+  const d = diasDesde(v.publicadaEm ?? v.coletadaEm)
   return d !== null && d > DIAS_MAXIMOS && v.status !== 'PREPARADA' && v.status !== 'CANDIDATADO'
 }
 
-function IdadeVaga({ publicadaEm }: { publicadaEm: string | null }) {
+function IdadeVaga({ publicadaEm, coletadaEm }: { publicadaEm: string | null; coletadaEm: string }) {
+  if (!publicadaEm) {
+    const achada = diasDesde(coletadaEm) ?? 0
+    return (
+      <span className="linha-idade sem-data">
+        Data de publicação não informada · encontrada {achada === 0 ? 'hoje' : achada === 1 ? 'ontem' : `há ${achada} dias`}
+      </span>
+    )
+  }
   const dias = diasDesde(publicadaEm)
   const velha = dias !== null && dias > DIAS_AVISO
   return (
-    <span className={`linha-idade ${velha ? 'velha' : ''} ${dias === null ? 'sem-data' : ''}`}>
+    <span className={`linha-idade ${velha ? 'velha' : ''}`}>
       {rotuloIdade(dias)}
       {velha && ' · confira se ainda está aberta'}
     </span>
@@ -141,7 +150,7 @@ export default function App() {
             {' / '}
             {v.fonte}
           </span>
-          <IdadeVaga publicadaEm={v.publicadaEm} />
+          <IdadeVaga publicadaEm={v.publicadaEm} coletadaEm={v.coletadaEm} />
           <span className="linha-salario">
             {faixaEmReais(v.salario)}
             {v.salario.informado ? ' (informado na vaga)' : ` (estimativa ${v.salario.nivel.toLowerCase()})`}

@@ -106,7 +106,9 @@ public class JSearchFonte implements FonteVagas {
         for (JsonNode j : jobs) {
             String titulo = texto(j, "job_title");
             String url = texto(j, "job_apply_link");
-            if (titulo.isEmpty() || !url.startsWith("http")) {
+            Instant publicada = publicada(j);
+            // sem data, o Google costuma estar mostrando anúncio velho (já apareceu vaga de 2023 assim)
+            if (titulo.isEmpty() || !url.startsWith("http") || publicada == null) {
                 continue;
             }
             String desc = texto(j, "job_description").replaceAll("(?m)^\\s*[•·▪]\\s*", "- ");
@@ -115,7 +117,7 @@ public class JSearchFonte implements FonteVagas {
                     : Textos.normalizar(desc + " " + titulo).contains("hibrid") ? "hibrido" : "presencial";
             String descricao = desc + salario(j) + (site.isEmpty() ? "" : "\n\nPublicada em: " + site);
             out.add(Vaga.nova(fontePorSite(site), titulo, texto(j, "employer_name"), texto(j, "job_city"),
-                    texto(j, "job_state"), modelo, url, descricao, publicada(j)));
+                    texto(j, "job_state"), modelo, url, descricao, publicada));
         }
         return out;
     }
