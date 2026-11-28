@@ -34,13 +34,17 @@ class JSearchFonteTest {
         assertThat(indeed.modelo()).isEqualTo("hibrido");
         assertThat(indeed.cidade()).isEqualTo("Florianópolis");
         assertThat(indeed.uf()).isEqualTo("SC");
+        // a API v2 manda a data como texto ("há 3 dias")
+        assertThat(indeed.publicadaEm()).isBetween(java.time.Instant.now().minus(java.time.Duration.ofDays(4)),
+                java.time.Instant.now().minus(java.time.Duration.ofDays(2)));
     }
 
     @Test
     void urlDeBuscaNoBrasilDaUltimaSemana() {
         assertThat(JSearchFonte.urlBusca("desenvolvedor júnior remoto").toString())
-                .startsWith("https://jsearch.p.rapidapi.com/search?query=desenvolvedor%20j")
-                .contains("&country=br").contains("&date_posted=week").contains("&num_pages=1");
+                .startsWith("https://jsearch.p.rapidapi.com/search-v2?query=desenvolvedor%20j")
+                .contains("&country=br").contains("&date_posted=week").contains("&num_pages=1")
+                .doesNotContain("page=1&");
     }
 
     @Test

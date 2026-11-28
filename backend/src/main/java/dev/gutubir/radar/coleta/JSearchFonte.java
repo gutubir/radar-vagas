@@ -36,7 +36,7 @@ public class JSearchFonte implements FonteVagas {
 
     private static final Logger log = LoggerFactory.getLogger(JSearchFonte.class);
 
-    static final String BASE = "https://jsearch.p.rapidapi.com/search";
+    static final String BASE = "https://jsearch.p.rapidapi.com/search-v2";
     static final int LIMITE_MENSAL = 180;
     static final List<String> TERMOS = List.of("desenvolvedor júnior remoto", "desenvolvedor júnior em Florianópolis",
             "estágio desenvolvimento de software", "programador júnior remoto");
@@ -95,12 +95,15 @@ public class JSearchFonte implements FonteVagas {
 
     static URI urlBusca(String termo) {
         String q = URLEncoder.encode(termo, StandardCharsets.UTF_8).replace("+", "%20");
-        return URI.create(BASE + "?query=" + q + "&page=1&num_pages=1&country=br&date_posted=week");
+        return URI.create(BASE + "?query=" + q + "&num_pages=1&country=br&date_posted=week");
     }
 
     static List<Vaga> converter(String json) {
         List<Vaga> out = new ArrayList<>();
-        for (JsonNode j : JSON.readTree(json).path("data")) {
+        JsonNode data = JSON.readTree(json).path("data");
+        // v2 (/search-v2): data.jobs + data.cursor; v1: data era a lista
+        JsonNode jobs = data.isArray() ? data : data.path("jobs");
+        for (JsonNode j : jobs) {
             String titulo = texto(j, "job_title");
             String url = texto(j, "job_apply_link");
             if (titulo.isEmpty() || !url.startsWith("http")) {
@@ -112,7 +115,7 @@ public class JSearchFonte implements FonteVagas {
                     : Textos.normalizar(desc + " " + titulo).contains("hibrid") ? "hibrido" : "presencial";
             String descricao = desc + salario(j) + (site.isEmpty() ? "" : "\n\nPublicada em: " + site);
             out.add(Vaga.nova(fontePorSite(site), titulo, texto(j, "employer_name"), texto(j, "job_city"),
-                    texto(j, "job_state"), modelo, url, descricao, data(texto(j, "job_posted_at_datetime_utc"))));
+                    texto(j, "job_state"), modelo, url, descricao, publicada(j)));
         }
         return out;
     }
@@ -179,6 +182,20 @@ public class JSearchFonte implements FonteVagas {
 
     private static String mesDe(LocalDate dia) {
         return dia.getYear() + "-" + String.format("%02d", dia.getMonthValue());
+    }
+
+    /** Data ISO quando vem; senão o texto "há 3 dias" que a v2 manda em job_posted_at. */
+    private static Instant publicada(JsonNode j) {
+        Instant iso = data(texto(j, "job_posted_at_datetime_utc"));
+        if (iso != null) {
+            return iso;
+        }
+        long ts = j.path("job_posted_at_timestamp").asLong(0);
+        if (ts > 0) {
+            return Instant.ofEpochSecond(ts);
+        }
+        String rel = texto(j, "job_posted_at");
+        return rel.isEmpty() ? null : ImportadorManual.publicadaNoTexto(rel, Instant.now());
     }
 
     private static Instant data(String s) {
