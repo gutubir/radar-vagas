@@ -57,6 +57,9 @@ Quando a coleta automática acha vaga nova que combina com você, aparece um avi
 - **Etapas da candidatura**: Candidatei, Teste técnico, Entrevista, Proposta e Recusado, com a data de cada
   mudança no painel da vaga.
 - **"Você se candidatou?"**: depois de abrir a vaga no site, ao voltar para o Radar ele pergunta e marca para você.
+- **Candidatura por e-mail**: no painel da vaga, "Preparar e-mail" escreve o assunto e um texto curto de
+  apresentação (com as tecnologias da vaga que você tem e um projeto seu) e acha o e-mail na descrição da vaga.
+  "Abrir no e-mail" abre seu programa de e-mail já preenchido; você anexa o PDF e envia. O Radar não envia nada.
 - **Tela atualizada sozinha**: a cada meio minuto o Radar confere se chegou vaga nova e recarrega a lista.
 
 ## O perfil é a fonte da verdade

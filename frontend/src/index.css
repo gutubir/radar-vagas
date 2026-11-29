@@ -593,7 +593,9 @@ code {
 .resposta textarea,
 .perguntar textarea,
 .dialogo textarea,
-.dialogo input {
+.dialogo input,
+.email-rascunho textarea,
+.email-rascunho input {
   width: 100%;
   padding: 0.6rem;
   border: 1px solid var(--linha);
@@ -1014,4 +1016,35 @@ code {
     bottom: 1rem;
     max-width: none;
   }
+}
+
+/* Candidatura por e-mail */
+.email-rascunho {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.email-rascunho label {
+  display: grid;
+}
+
+.email-rascunho .resposta-pergunta {
+  margin-bottom: 0.25rem;
+}
+
+.email-linha {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.email-acoes {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.email-rascunho .nota code {
+  overflow-wrap: anywhere;
 }

@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "radar", "runtimeExecutable": "scripts\rodar.cmd", "runtimeArgs": [], "port": 8080 }
+    { "name": "radar", "runtimeExecutable": "scripts/rodar.cmd", "runtimeArgs": [], "port": 8080 }
   ]
 }

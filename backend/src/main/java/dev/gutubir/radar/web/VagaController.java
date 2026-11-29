@@ -136,6 +136,13 @@ public class VagaController {
         return preparo.perguntar(id, pedido.pergunta().strip());
     }
 
+    /** Rascunho do e-mail de candidatura (assunto, texto e o e-mail da vaga, se houver). Nada é enviado. */
+    @GetMapping("/vagas/{id}/email")
+    public dev.gutubir.radar.preparar.EmailCandidatura.Email email(@PathVariable String id) {
+        Vaga v = repo.buscar(id).orElseThrow(() -> new NoSuchElementException("Vaga não encontrada"));
+        return dev.gutubir.radar.preparar.EmailCandidatura.montar(perfis.atual(), v);
+    }
+
     /** Salva o PDF em curriculos/<Empresa - Cargo>/ e devolve onde ficou. */
     @PostMapping("/vagas/{id}/salvar-pdf")
     public Map<String, String> salvarPdf(@PathVariable String id) {

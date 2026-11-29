@@ -4,6 +4,7 @@ import {
   emCandidatura,
   emReais,
   faixaEmReais,
+  type EmailCandidatura,
   type EscolhaGupy,
   type Etapa,
   type Preparo,
@@ -284,6 +285,8 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou, onAbriuSite }
         </section>
       )}
 
+      <SecaoEmail key={vaga.id} vagaId={vaga.id} temPdf={!!preparo} />
+
       <section className="descricao">
         <button className="link" onClick={() => setDescricaoAberta(!descricaoAberta)} aria-expanded={descricaoAberta}>
           {descricaoAberta ? 'Esconder descrição da vaga' : 'Ver descrição da vaga'}
@@ -291,6 +294,100 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou, onAbriuSite }
         {descricaoAberta && <pre className="descricao-texto">{vaga.descricao}</pre>}
       </section>
     </article>
+  )
+}
+
+/** Para vagas que pedem o currículo por e-mail: o Radar monta o rascunho, você revisa, anexa e envia. */
+function SecaoEmail({ vagaId, temPdf }: { vagaId: string; temPdf: boolean }) {
+  const [email, setEmail] = useState<EmailCandidatura | null>(null)
+  const [para, setPara] = useState('')
+  const [assunto, setAssunto] = useState('')
+  const [texto, setTexto] = useState('')
+  const [carregando, setCarregando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [copiado, setCopiado] = useState<string | null>(null)
+
+  async function preparar() {
+    setCarregando(true)
+    setErro(null)
+    try {
+      const e = await api.email(vagaId)
+      setEmail(e)
+      setPara(e.destinatario ?? '')
+      setAssunto(e.assunto)
+      setTexto(e.texto)
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setCarregando(false)
+    }
+  }
+
+  async function copiar(qual: string, valor: string) {
+    await navigator.clipboard.writeText(valor)
+    setCopiado(qual)
+    setTimeout(() => setCopiado(null), 1500)
+  }
+
+  const mailto = `mailto:${encodeURIComponent(para.trim())}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(texto)}`
+
+  return (
+    <section className="secao-email">
+      <h3>Candidatura por e-mail</h3>
+      {!email ? (
+        <>
+          <p className="nota">A vaga pede o currículo por e-mail? O Radar escreve o assunto e o texto para você revisar.</p>
+          <button className="btn secundario" onClick={preparar} disabled={carregando}>
+            {carregando ? 'Preparando…' : 'Preparar e-mail'}
+          </button>
+          {erro && <p className="erro">{erro}</p>}
+        </>
+      ) : (
+        <div className="email-rascunho">
+          <label>
+            <span className="resposta-pergunta">Para</span>
+            <input
+              type="email"
+              value={para}
+              onChange={(e) => setPara(e.target.value)}
+              placeholder="A vaga não traz um e-mail. Cole aqui o endereço."
+            />
+          </label>
+          <label>
+            <span className="resposta-pergunta">Assunto</span>
+            <span className="email-linha">
+              <input value={assunto} onChange={(e) => setAssunto(e.target.value)} />
+              <button className="btn mini" onClick={() => copiar('assunto', assunto)}>
+                {copiado === 'assunto' ? 'Copiado' : 'Copiar'}
+              </button>
+            </span>
+          </label>
+          <label>
+            <span className="resposta-pergunta">Texto</span>
+            <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={12} />
+          </label>
+          <div className="email-acoes">
+            <button className="btn mini" onClick={() => copiar('texto', texto)}>
+              {copiado === 'texto' ? 'Copiado' : 'Copiar texto'}
+            </button>
+            {para.trim() ? (
+              <a className="btn primario" href={mailto}>
+                Abrir no e-mail
+              </a>
+            ) : (
+              <button className="btn primario" disabled title="Preencha o campo Para">
+                Abrir no e-mail
+              </button>
+            )}
+          </div>
+          <p className="nota">
+            Anexe o arquivo <code>{email.anexo}</code>
+            {temPdf ? ' (use "Salvar na pasta de currículos" acima para achá-lo fácil).' : '. Prepare a candidatura antes para gerar o PDF.'}{' '}
+            O Radar não envia nada: você revisa e clica em enviar no seu e-mail.
+          </p>
+        </div>
+      )}
+    </section>
   )
 }
 

@@ -78,6 +78,14 @@ export interface Preparo {
   usouIa: boolean
 }
 
+/** Rascunho do e-mail de candidatura. destinatario é null quando a vaga não traz um e-mail. */
+export interface EmailCandidatura {
+  destinatario: string | null
+  assunto: string
+  texto: string
+  anexo: string
+}
+
 export interface ResultadoColeta {
   quando: string
   novas: number
@@ -143,6 +151,7 @@ export const api = {
   detalhe: (id: string) =>
     pedir<{ vaga: Vaga; preparo: Preparo | null; gupy: EscolhaGupy[]; etapas: Etapa[] }>(`/api/vagas/${id}`),
   salvarPdf: (id: string) => pedir<{ arquivo: string; pasta: string }>(`/api/vagas/${id}/salvar-pdf`, { method: 'POST' }),
+  email: (id: string) => pedir<EmailCandidatura>(`/api/vagas/${id}/email`),
   abrirPasta: (id: string) => pedir<void>(`/api/vagas/${id}/abrir-pasta`, { method: 'POST' }),
   versao: () => pedir<{ versao: string; coletando: boolean }>('/api/versao'),
   coletar: () => pedir<ResultadoColeta>('/api/coletar', { method: 'POST' }),
