@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react'
-import { api, emReais, faixaEmReais, type EscolhaGupy, type Preparo, type Resposta, type Status, type Vaga } from './api'
+import {
+  api,
+  emCandidatura,
+  emReais,
+  faixaEmReais,
+  type EscolhaGupy,
+  type Etapa,
+  type Preparo,
+  type Resposta,
+  type Status,
+  type Vaga,
+} from './api'
 import { rotuloStatus } from './App'
 
 interface Props {
@@ -7,11 +18,16 @@ interface Props {
   iaDisponivel: boolean
   contato: { github: string | null; linkedin: string | null } | null
   onMudou: (v: Vaga) => void
+  /** Ao voltar do site da vaga, o Radar pergunta se você se candidatou. */
+  onAbriuSite: () => void
 }
 
-const STATUS: Status[] = ['NOVA', 'PREPARADA', 'CANDIDATADO', 'DESCARTADA']
+const STATUS: Status[] = ['NOVA', 'PREPARADA', 'CANDIDATADO', 'TESTE', 'ENTREVISTA', 'PROPOSTA', 'RECUSADO', 'DESCARTADA']
 
-export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
+const dataLonga = (iso: string) =>
+  new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+
+export function PainelVaga({ vaga, iaDisponivel, contato, onMudou, onAbriuSite }: Props) {
   const [preparo, setPreparo] = useState<Preparo | null>(null)
   const [preparando, setPreparando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -20,6 +36,7 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
   const [descricaoAberta, setDescricaoAberta] = useState(false)
   const [gupy, setGupy] = useState<EscolhaGupy[]>([])
   const [salvo, setSalvo] = useState<string | null>(null)
+  const [etapas, setEtapas] = useState<Etapa[]>([])
 
   useEffect(() => {
     api
@@ -27,6 +44,7 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
       .then((d) => {
         setPreparo(d.preparo)
         setGupy(d.gupy ?? [])
+        setEtapas(d.etapas ?? [])
       })
       .catch(() => {})
   }, [vaga.id])
@@ -64,6 +82,7 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
   async function mudarStatus(s: Status) {
     try {
       onMudou(await api.status(vaga.id, s))
+      if (s !== vaga.status) setEtapas((e) => [...e, { status: s, quando: new Date().toISOString() }])
     } catch (e) {
       setErro((e as Error).message)
     }
@@ -99,7 +118,7 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
           <button className="btn primario" onClick={preparar} disabled={preparando}>
             {preparando ? 'Preparando…' : preparo ? 'Preparar de novo' : 'Preparar candidatura'}
           </button>
-          <a className="btn secundario" href={vaga.url.startsWith('http') ? vaga.url : undefined} target="_blank" rel="noreferrer">
+          <a className="btn secundario" href={vaga.url.startsWith('http') ? vaga.url : undefined} target="_blank" rel="noreferrer" onClick={onAbriuSite}>
             Abrir vaga no site
           </a>
           <label className="status">
@@ -126,6 +145,45 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou }: Props) {
           </p>
         )}
       </header>
+
+      {vaga.tambemEm.length > 0 && (
+        <p className="tambem-em">
+          Também apareceu em:{' '}
+          {vaga.tambemEm.map((o, i) => (
+            <span key={o.url}>
+              {i > 0 && ', '}
+              <a href={o.url} target="_blank" rel="noreferrer" onClick={onAbriuSite}>
+                {o.fonte}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
+
+      {(emCandidatura(vaga.status) || etapas.some((e) => emCandidatura(e.status))) && (
+        <section className="andamento">
+          <h3>Andamento da candidatura</h3>
+          {etapas.length === 0 ? (
+            <p className="nota">
+              Você marcou esta vaga antes de o Radar guardar datas. Daqui para frente, cada mudança de situação fica
+              registrada aqui.
+            </p>
+          ) : (
+            <ol className="linha-tempo">
+              {etapas.map((e, i) => (
+                <li key={i} className={`etapa etapa-${e.status.toLowerCase()}`}>
+                  <strong>{rotuloStatus(e.status)}</strong> <span className="nota">{dataLonga(e.quando)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {vaga.status === 'CANDIDATADO' && (
+            <p className="nota">
+              Quando a empresa responder, mude a situação acima para Teste técnico, Entrevista, Proposta ou Recusado.
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="techs">
         <h3>O que a vaga pede</h3>

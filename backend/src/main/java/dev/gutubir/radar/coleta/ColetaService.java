@@ -27,6 +27,7 @@ public class ColetaService {
     private final VagaRepository repo;
     private final PerfilService perfil;
     private volatile ResultadoColeta ultima;
+    private volatile boolean emAndamento;
 
     public ColetaService(List<FonteVagas> fontes, FiltroVagas filtro, ExtratorTech extrator,
             Classificador classificador, VagaRepository repo, PerfilService perfil) {
@@ -40,7 +41,22 @@ public class ColetaService {
 
     /** Busca em todas as fontes; uma fonte com erro não impede as outras. */
     public synchronized ResultadoColeta coletar() {
+        emAndamento = true;
+        try {
+            return coletarTodas();
+        } finally {
+            emAndamento = false;
+        }
+    }
+
+    /** A tela mostra "Buscando…" mesmo quando a busca começou sozinha (ao abrir o Radar ou às 8h). */
+    public boolean emAndamento() {
+        return emAndamento;
+    }
+
+    private ResultadoColeta coletarTodas() {
         int novas = 0;
+        int combinam = 0;
         Map<String, Integer> encontradas = new LinkedHashMap<>();
         Map<String, String> erros = new LinkedHashMap<>();
         for (FonteVagas fonte : fontes) {
@@ -55,8 +71,12 @@ public class ColetaService {
                         continue;
                     }
                     aceitas++;
-                    if (repo.salvarSeNova(classificar(v))) {
+                    Vaga classificada = classificar(v);
+                    if (repo.salvarSeNova(classificada)) {
                         novas++;
+                        if (classificada.faixa() == dev.gutubir.radar.vaga.Faixa.COMBINA) {
+                            combinam++;
+                        }
                     }
                 }
                 encontradas.put(fonte.nome(), aceitas);
@@ -68,8 +88,8 @@ public class ColetaService {
                 erros.put(fonte.nome(), e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             }
         }
-        ultima = new ResultadoColeta(Instant.now(), novas, encontradas, erros);
-        log.info("Coleta: {} novas, por fonte {}, erros {}", novas, encontradas, erros);
+        ultima = new ResultadoColeta(Instant.now(), novas, combinam, encontradas, erros);
+        log.info("Coleta: {} novas ({} combinam), por fonte {}, erros {}", novas, combinam, encontradas, erros);
         return ultima;
     }
 

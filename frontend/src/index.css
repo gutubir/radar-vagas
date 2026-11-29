@@ -880,3 +880,139 @@ code {
 .gupy-lista li {
   margin: 0.25rem 0;
 }
+
+/* Vagas que chegaram desde a última visita */
+.selo-nova {
+  display: inline-block;
+  background: var(--radar);
+  color: var(--tinta);
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  margin-right: 0.4rem;
+  vertical-align: 0.1em;
+}
+.novidades {
+  margin: 0.3rem 0 0.4rem;
+  color: var(--tinta-suave);
+}
+
+/* Filtros rápidos */
+.atalhos {
+  display: inline-flex;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.atalho {
+  background: var(--folha);
+  border: 0;
+  border-left: 1px solid var(--linha);
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+.atalho:first-child {
+  border-left: 0;
+}
+.atalho.ligado {
+  background: var(--tinta);
+  color: #fff;
+}
+.atalho:focus-visible {
+  outline: 2px solid var(--radar);
+  outline-offset: -2px;
+}
+.filtros select {
+  font: inherit;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  background: var(--folha);
+}
+
+/* Etapas da candidatura */
+.selo-teste,
+.selo-entrevista {
+  background: #e4ecff;
+  color: #24407a;
+}
+.selo-proposta {
+  background: var(--combina);
+  color: #fff;
+}
+.selo-recusado {
+  background: var(--fora-claro);
+  color: var(--fora);
+}
+.st-recusado .linha-titulo {
+  color: var(--tinta-suave);
+}
+.andamento h3 {
+  margin-bottom: 0.4rem;
+}
+.linha-tempo {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0 0 0 1rem;
+  border-left: 2px solid var(--linha);
+}
+.linha-tempo .etapa {
+  position: relative;
+  padding: 0.2rem 0;
+}
+.linha-tempo .etapa::before {
+  content: '';
+  position: absolute;
+  left: calc(-1rem - 6px);
+  top: 0.6rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tinta);
+}
+.linha-tempo .etapa-proposta::before {
+  background: var(--combina);
+}
+.linha-tempo .etapa-recusado::before {
+  background: var(--fora);
+}
+.tambem-em {
+  margin: 0 0 0.75rem;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+/* "Você se candidatou?" ao voltar do site da vaga */
+.pergunta-candidatura {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  max-width: 380px;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--radar);
+  border-radius: 6px;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 8px 24px rgba(22, 34, 58, 0.18);
+  z-index: 20;
+}
+.pergunta-candidatura p {
+  margin: 0 0 0.75rem;
+}
+.pergunta-botoes {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .pergunta-candidatura {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    max-width: none;
+  }
+}

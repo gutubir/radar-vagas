@@ -65,6 +65,17 @@ class FiltroVagasTest {
     }
 
     @Test
+    void juniorOuPlenoNoTituloPassa() {
+        assertThat(filtro.aceita(v("Desenvolvedor Java Júnior/Pleno", "", "remoto", "Vaga."))).isTrue();
+        assertThat(filtro.aceita(v("Dev Backend Jr/Pleno", "", "remoto", "Vaga."))).isTrue();
+        assertThat(filtro.aceita(v("Desenvolvedor Júnior ou Pleno", "", "remoto", "Vaga."))).isTrue();
+        assertThat(filtro.aceita(v("Desenvolvedor Pleno/Júnior", "", "remoto", "Vaga."))).isTrue();
+        // sênior junto continua fora
+        assertThat(filtro.aceita(v("Desenvolvedor Júnior/Pleno/Sênior", "", "remoto", "Vaga."))).isFalse();
+        assertThat(filtro.aceita(v("Desenvolvedor Pleno/Sênior", "", "remoto", "Vaga júnior."))).isFalse();
+    }
+
+    @Test
     void plSqlNoTituloNaoEhPleno() {
         assertThat(filtro.aceita(v("Desenvolvedor PL/SQL Júnior", "", "remoto", "Vaga."))).isTrue();
     }

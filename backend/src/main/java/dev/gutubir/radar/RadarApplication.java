@@ -32,6 +32,7 @@ public class RadarApplication {
             app.setDefaultProperties(java.util.Map.of("radar.coleta-ao-abrir", "false"));
             try (ConfigurableApplicationContext ctx = app.run(args)) {
                 ResultadoColeta r = ctx.getBean(ColetaService.class).coletar();
+                ctx.getBean(dev.gutubir.radar.coleta.NotificacaoWindows.class).avisar(r, false);
                 System.out.println("Coleta concluída: " + r.novas() + " vagas novas. Erros: " + r.erros());
             }
             return;

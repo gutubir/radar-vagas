@@ -43,7 +43,8 @@ public class VagaController {
     public record StatusPedido(Status status) {}
 
     /** A vaga com a faixa salarial (informada ou estimada), calculada na hora: muda junto com as regras. */
-    public record VagaComSalario(@JsonUnwrapped Vaga vaga, Salario salario) {}
+    public record VagaComSalario(@JsonUnwrapped Vaga vaga, Salario salario, List<VagaRepository.OutroSite> tambemEm,
+            java.time.Instant etapaDesde) {}
 
     private final VagaRepository repo;
     private final ColetaService coleta;
@@ -66,11 +67,23 @@ public class VagaController {
 
     @GetMapping("/vagas")
     public List<VagaComSalario> listar() {
-        return repo.listar().stream().map(this::ver).toList();
+        var sites = repo.outrosSites();
+        var etapas = repo.ultimaMudancaDeEtapa();
+        return repo.listar().stream().map(v -> ver(v, sites.get(v.id()), etapas.get(v.id()))).toList();
     }
 
     private VagaComSalario ver(Vaga v) {
-        return new VagaComSalario(v, salarios.estimar(v));
+        return ver(v, repo.outrosSites().get(v.id()), repo.ultimaMudancaDeEtapa().get(v.id()));
+    }
+
+    private VagaComSalario ver(Vaga v, List<VagaRepository.OutroSite> sites, java.time.Instant etapaDesde) {
+        return new VagaComSalario(v, salarios.estimar(v), sites == null ? List.of() : sites, etapaDesde);
+    }
+
+    /** A tela pergunta isto a cada meio minuto e recarrega a lista quando muda. */
+    @GetMapping("/versao")
+    public Map<String, Object> versao() {
+        return Map.of("versao", repo.versao(), "coletando", coleta.emAndamento());
     }
 
     @GetMapping("/vagas/{id}")
@@ -78,6 +91,7 @@ public class VagaController {
         Vaga v = repo.buscar(id).orElseThrow(() -> new NoSuchElementException("Vaga não encontrada"));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("vaga", ver(v));
+        out.put("etapas", repo.etapas(id));
         out.put("gupy", gupy.escolher(perfis.atual().gupy(), v));
         out.put("preparo", preparo.carregar(id).orElse(null));
         return out;
@@ -98,6 +112,10 @@ public class VagaController {
     @PostMapping("/vagas/importar")
     public VagaComSalario importar(@RequestBody ImportarPedido pedido) {
         Vaga v = coleta.classificar(importador.importar(pedido.url(), pedido.texto()));
+        var igual = repo.buscar(v.id()).isPresent() ? java.util.Optional.<Vaga>empty() : repo.parecida(v);
+        if (igual.isPresent()) {
+            return ver(igual.get()); // a mesma vaga já veio de outro site
+        }
         if (!repo.salvarSeNova(v)) {
             Vaga existente = repo.buscar(v.id()).orElseThrow();
             repo.atualizar(v.comStatus(existente.status()));
@@ -154,7 +172,10 @@ public class VagaController {
         if (pedido.status() == null) {
             throw new IllegalArgumentException("Status inválido.");
         }
-        repo.atualizar(v.comStatus(pedido.status()));
+        if (v.status() != pedido.status()) {
+            repo.atualizar(v.comStatus(pedido.status()));
+            repo.registrarEtapa(id, pedido.status(), java.time.Instant.now());
+        }
         return ver(repo.buscar(id).orElseThrow());
     }
 }

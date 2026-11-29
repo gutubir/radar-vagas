@@ -46,6 +46,18 @@ powershell -ExecutionPolicy Bypass -File scripts\agendar.ps1
 ```
 
 Cria a tarefa "Radar de Vagas - coleta" no Agendador do Windows (todo dia às 8h, log em `dados\coleta.log`).
+Quando a coleta automática acha vaga nova que combina com você, aparece um aviso no canto da tela do Windows.
+
+### No dia a dia
+
+- **Selo "Nova"**: marca as vagas que chegaram desde a sua última visita. Dá para ver só elas.
+- **Filtros rápidos**: só remoto, só Grande Floripa, por site e ordenar por maior salário.
+- **Vagas repetidas**: a mesma vaga em sites diferentes (mesma empresa e cargo) aparece uma vez só, com o link
+  dos outros sites no painel.
+- **Etapas da candidatura**: Candidatei, Teste técnico, Entrevista, Proposta e Recusado, com a data de cada
+  mudança no painel da vaga.
+- **"Você se candidatou?"**: depois de abrir a vaga no site, ao voltar para o Radar ele pergunta e marca para você.
+- **Tela atualizada sozinha**: a cada meio minuto o Radar confere se chegou vaga nova e recarrega a lista.
 
 ## O perfil é a fonte da verdade
 

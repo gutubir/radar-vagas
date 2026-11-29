@@ -72,6 +72,10 @@ public class FiltroVagas {
 
     boolean nivelOk(Vaga v) {
         String titulo = Textos.normalizar(v.titulo()).replaceAll("[()\\[\\]/|,.-]", " ");
+        if (NIVEL_JUNIOR.matcher(titulo).find()) {
+            // "Júnior/Pleno": a empresa aceita júnior; só "pleno" não derruba
+            titulo = titulo.replaceAll("\\b(pleno|pl)\\b", " ");
+        }
         if (NIVEL_ACIMA.matcher(titulo).find()) {
             return false;
         }

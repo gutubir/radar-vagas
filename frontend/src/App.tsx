@@ -1,10 +1,21 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, faixaEmReais, type Faixa, type LinkBusca, type PerfilInfo, type ResultadoColeta, type Vaga } from './api'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  api,
+  emCandidatura,
+  faixaEmReais,
+  type Faixa,
+  type LinkBusca,
+  type PerfilInfo,
+  type ResultadoColeta,
+  type Vaga,
+} from './api'
 import { PainelVaga } from './PainelVaga'
 import { RelatorioSemana } from './RelatorioSemana'
 import { ColarVaga } from './ColarVaga'
 
 type Aba = 'vagas' | 'relatorio'
+type Local = 'todos' | 'remoto' | 'floripa'
+type Ordem = 'data' | 'salario'
 
 const FAIXAS: { faixa: Faixa; titulo: string; dica: string }[] = [
   { faixa: 'COMBINA', titulo: 'Combinam com você', dica: 'Você tem o que a vaga pede.' },
@@ -13,6 +24,10 @@ const FAIXAS: { faixa: Faixa; titulo: string; dica: string }[] = [
 ]
 
 const ROTULO_MODELO = { remoto: 'Remoto', hibrido: 'Híbrido', presencial: 'Presencial' }
+
+/** De quanto em quanto tempo a tela confere se chegou vaga nova. */
+const INTERVALO_ATUALIZAR_MS = 30_000
+const CHAVE_VISITA = 'radar.ultimaVisita'
 
 function hojeSP(iso: string) {
   const fmt = (d: Date) => d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
@@ -45,8 +60,14 @@ function dataParaOrdem(v: Vaga) {
 function antiga(v: Vaga) {
   // sem data de publicação, conta desde que o Radar achou a vaga
   const d = diasDesde(v.publicadaEm ?? v.coletadaEm)
-  return d !== null && d > DIAS_MAXIMOS && v.status !== 'PREPARADA' && v.status !== 'CANDIDATADO'
+  return d !== null && d > DIAS_MAXIMOS && v.status !== 'PREPARADA' && !emCandidatura(v.status)
 }
+
+const CIDADES_FLORIPA = ['florianopolis', 'sao jose', 'palhoca', 'biguacu', 'santo amaro da imperatriz']
+const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+const naGrandeFloripa = (v: Vaga) => v.modelo !== 'remoto' && CIDADES_FLORIPA.includes(semAcento(v.cidade ?? ''))
+
+const dataCurta = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
 function IdadeVaga({ publicadaEm, coletadaEm }: { publicadaEm: string | null; coletadaEm: string }) {
   if (!publicadaEm) {
@@ -67,22 +88,40 @@ function IdadeVaga({ publicadaEm, coletadaEm }: { publicadaEm: string | null; co
   )
 }
 
+/** Lê a visita anterior e já marca esta como a última, uma vez por carregamento da página. */
+function lerVisitaAnterior(): number | null {
+  const antes = Number(localStorage.getItem(CHAVE_VISITA)) || null
+  localStorage.setItem(CHAVE_VISITA, String(Date.now()))
+  return antes
+}
+
 export default function App() {
   const [aba, setAba] = useState<Aba>('vagas')
   const [vagas, setVagas] = useState<Vaga[]>([])
   const [selecionada, setSelecionada] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
   const [soHoje, setSoHoje] = useState(false)
+  const [soNovas, setSoNovas] = useState(false)
+  const [local, setLocal] = useState<Local>('todos')
+  const [fonte, setFonte] = useState('')
+  const [ordem, setOrdem] = useState<Ordem>('data')
   const [mostrarDescartadas, setMostrarDescartadas] = useState(false)
   const [mostrarAntigas, setMostrarAntigas] = useState(false)
   const [foraAberto, setForaAberto] = useState(false)
   const [candidatadasAberto, setCandidatadasAberto] = useState(false)
   const [coleta, setColeta] = useState<ResultadoColeta | null>(null)
   const [coletando, setColetando] = useState(false)
+  const [coletandoSozinho, setColetandoSozinho] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [links, setLinks] = useState<LinkBusca[]>([])
   const [perfil, setPerfil] = useState<PerfilInfo | null>(null)
   const [colando, setColando] = useState(false)
+  const [visitaAnterior] = useState(lerVisitaAnterior)
+  const [vistas, setVistas] = useState<Set<string>>(() => new Set())
+  /** Vaga aberta no site: ao voltar para o Radar, perguntamos se você se candidatou. */
+  const abertaNoSite = useRef<{ id: string; quando: number } | null>(null)
+  const [perguntarSobre, setPerguntarSobre] = useState<string | null>(null)
+  const versao = useRef<string | null>(null)
 
   const recarregar = useCallback(async () => {
     try {
@@ -93,12 +132,54 @@ export default function App() {
     }
   }, [])
 
+  /** Recarrega a lista quando chega vaga nova, inclusive de busca que começou sozinha. */
+  const conferirNovidades = useCallback(async () => {
+    try {
+      const v = await api.versao()
+      setColetandoSozinho(v.coletando)
+      if (versao.current !== null && versao.current !== v.versao) {
+        await recarregar()
+        api.ultimaColeta().then((c) => c && setColeta(c)).catch(() => {})
+      }
+      versao.current = v.versao
+    } catch {
+      /* Radar fora do ar: o aviso aparece no próximo recarregamento */
+    }
+  }, [recarregar])
+
   useEffect(() => {
     recarregar()
+    conferirNovidades()
     api.ultimaColeta().then((c) => c && setColeta(c)).catch(() => {})
     api.links().then(setLinks).catch(() => {})
     api.perfil().then(setPerfil).catch(() => {})
-  }, [recarregar])
+  }, [recarregar, conferirNovidades])
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') conferirNovidades()
+    }, INTERVALO_ATUALIZAR_MS)
+    return () => clearInterval(t)
+  }, [conferirNovidades])
+
+  useEffect(() => {
+    function aoVoltar() {
+      if (document.visibilityState !== 'visible') return
+      conferirNovidades()
+      const aberta = abertaNoSite.current
+      // só pergunta se você passou um tempo no site da vaga
+      if (aberta && Date.now() - aberta.quando > 5_000) {
+        abertaNoSite.current = null
+        setPerguntarSobre(aberta.id)
+      }
+    }
+    window.addEventListener('focus', aoVoltar)
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => {
+      window.removeEventListener('focus', aoVoltar)
+      document.removeEventListener('visibilitychange', aoVoltar)
+    }
+  }, [conferirNovidades])
 
   async function buscarAgora() {
     setColetando(true)
@@ -112,53 +193,88 @@ export default function App() {
     }
   }
 
+  /** Chegou desde a sua última visita e você ainda não abriu. */
+  const ehNova = useCallback(
+    (v: Vaga) =>
+      visitaAnterior !== null &&
+      v.status === 'NOVA' &&
+      new Date(v.coletadaEm).getTime() > visitaAnterior &&
+      !vistas.has(v.id),
+    [visitaAnterior, vistas],
+  )
+
+  const fontes = useMemo(() => [...new Set(vagas.map((v) => v.fonte))].sort(), [vagas])
+
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase()
     return vagas
       .filter((v) => {
-        if (v.status === 'CANDIDATADO') return false
+        if (emCandidatura(v.status)) return false
         if (!mostrarDescartadas && v.status === 'DESCARTADA') return false
         if (!mostrarAntigas && antiga(v)) return false
         if (soHoje && !hojeSP(v.coletadaEm)) return false
+        if (soNovas && !ehNova(v)) return false
+        if (local === 'remoto' && v.modelo !== 'remoto') return false
+        if (local === 'floripa' && !naGrandeFloripa(v)) return false
+        if (fonte && v.fonte !== fonte && !v.tambemEm.some((o) => o.fonte === fonte)) return false
         if (!q) return true
         return [v.titulo, v.empresa, v.cidade, ...v.obrigatorias].join(' ').toLowerCase().includes(q)
       })
-      .sort((a, b) => dataParaOrdem(b) - dataParaOrdem(a))
-  }, [vagas, busca, soHoje, mostrarDescartadas, mostrarAntigas])
+      .sort((a, b) =>
+        ordem === 'salario'
+          ? b.salario.max - a.salario.max || dataParaOrdem(b) - dataParaOrdem(a)
+          : dataParaOrdem(b) - dataParaOrdem(a),
+      )
+  }, [vagas, busca, soHoje, soNovas, local, fonte, ordem, mostrarDescartadas, mostrarAntigas, ehNova])
   const qtdAntigas = vagas.filter((v) => antiga(v) && v.status !== 'DESCARTADA').length
+  const qtdNovas = vagas.filter((v) => ehNova(v) && !antiga(v)).length
 
   /** Quem já recebeu sua candidatura sai das faixas e fica nesta lista, a mais recente primeiro. */
   const candidatadas = vagas
-    .filter((v) => v.status === 'CANDIDATADO')
-    .sort((a, b) => dataParaOrdem(b) - dataParaOrdem(a))
+    .filter((v) => emCandidatura(v.status))
+    .sort((a, b) => new Date(b.etapaDesde ?? 0).getTime() - new Date(a.etapaDesde ?? 0).getTime() || dataParaOrdem(b) - dataParaOrdem(a))
   const porFaixa = (f: Faixa) => visiveis.filter((v) => (v.faixa ?? 'PARCIAL') === f)
   const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && v.status !== 'DESCARTADA').length
   const vagaAtual = vagas.find((v) => v.id === selecionada) ?? null
+  const vagaPergunta = vagas.find((v) => v.id === perguntarSobre && !emCandidatura(v.status)) ?? null
+  const filtrando = local !== 'todos' || fonte !== '' || soNovas || soHoje || busca.trim() !== ''
+
+  function abrir(v: Vaga) {
+    setSelecionada(v.id)
+    setVistas((s) => (s.has(v.id) ? s : new Set(s).add(v.id)))
+  }
 
   function linha(v: Vaga) {
+    const nova = ehNova(v)
     return (
       <li key={v.id}>
         <button
           className={`linha ${selecionada === v.id ? 'sel' : ''} st-${v.status.toLowerCase()}`}
-          onClick={() => setSelecionada(v.id)}
+          onClick={() => abrir(v)}
         >
-          <span className="linha-titulo">{v.titulo}</span>
+          <span className="linha-titulo">
+            {nova && <span className="selo-nova">Nova</span>}
+            {v.titulo}
+          </span>
           <span className="linha-meta">
             {v.empresa || 'Empresa não informada'}
             {' / '}
             {v.modelo === 'remoto' ? 'Remoto' : `${ROTULO_MODELO[v.modelo]} em ${v.cidade || '?'}`}
             {' / '}
-            {v.fonte}
+            {[v.fonte, ...v.tambemEm.map((o) => o.fonte)].filter((f, i, a) => a.indexOf(f) === i).join(', ')}
           </span>
           <IdadeVaga publicadaEm={v.publicadaEm} coletadaEm={v.coletadaEm} />
           <span className="linha-salario">
             {faixaEmReais(v.salario)}
             {v.salario.informado ? ' (informado na vaga)' : ` (estimativa ${v.salario.nivel.toLowerCase()})`}
           </span>
-          {v.faltando.length > 0 && (
-            <span className="linha-falta">Falta: {v.faltando.join(', ')}</span>
+          {v.faltando.length > 0 && <span className="linha-falta">Falta: {v.faltando.join(', ')}</span>}
+          {v.status !== 'NOVA' && (
+            <span className={`selo selo-${v.status.toLowerCase()}`}>
+              {rotuloStatus(v.status)}
+              {emCandidatura(v.status) && v.etapaDesde && ` · ${dataCurta(v.etapaDesde)}`}
+            </span>
           )}
-          {v.status !== 'NOVA' && <span className={`selo selo-${v.status.toLowerCase()}`}>{rotuloStatus(v.status)}</span>}
         </button>
       </li>
     )
@@ -167,6 +283,19 @@ export default function App() {
   function aoMudarVaga(v: Vaga) {
     setVagas((todas) => todas.map((x) => (x.id === v.id ? v : x)))
   }
+
+  async function responderCandidatura(sim: boolean) {
+    const v = vagaPergunta
+    setPerguntarSobre(null)
+    if (!sim || !v) return
+    try {
+      aoMudarVaga(await api.status(v.id, 'CANDIDATADO'))
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+
+  const buscando = coletando || coletandoSozinho
 
   return (
     <div className="app">
@@ -191,8 +320,8 @@ export default function App() {
           <button className="btn secundario" onClick={() => setColando(true)}>
             Colar vaga
           </button>
-          <button className="btn primario" onClick={buscarAgora} disabled={coletando}>
-            {coletando ? 'Buscando…' : 'Buscar vagas agora'}
+          <button className="btn primario" onClick={buscarAgora} disabled={buscando}>
+            {buscando ? 'Buscando…' : 'Buscar vagas agora'}
           </button>
         </div>
       </header>
@@ -214,6 +343,15 @@ export default function App() {
                     ? 'Uma vaga nova combina com você hoje.'
                     : `${combinamHoje} vagas novas combinam com você hoje.`}
               </h1>
+              {qtdNovas > 0 && (
+                <p className="novidades">
+                  <span className="selo-nova">{qtdNovas}</span>
+                  {qtdNovas === 1 ? 'vaga chegou' : 'vagas chegaram'} desde a sua última visita.{' '}
+                  <button className="link" onClick={() => setSoNovas(!soNovas)} aria-pressed={soNovas}>
+                    {soNovas ? 'Mostrar todas' : 'Ver só as novas'}
+                  </button>
+                </p>
+              )}
               <FontesStatus coleta={coleta} ia={perfil?.iaDisponivel} google={perfil?.googleConfigurado} />
             </div>
 
@@ -225,6 +363,42 @@ export default function App() {
                 onChange={(e) => setBusca(e.target.value)}
                 aria-label="Filtrar vagas"
               />
+              <div className="atalhos" role="group" aria-label="Onde">
+                {(
+                  [
+                    ['todos', 'Todas'],
+                    ['remoto', 'Só remoto'],
+                    ['floripa', 'Só Grande Floripa'],
+                  ] as [Local, string][]
+                ).map(([valor, rotulo]) => (
+                  <button
+                    key={valor}
+                    className={`atalho ${local === valor ? 'ligado' : ''}`}
+                    aria-pressed={local === valor}
+                    onClick={() => setLocal(valor)}
+                  >
+                    {rotulo}
+                  </button>
+                ))}
+              </div>
+              <label>
+                Site{' '}
+                <select value={fonte} onChange={(e) => setFonte(e.target.value)}>
+                  <option value="">Todos</option>
+                  {fontes.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Ordenar por{' '}
+                <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
+                  <option value="data">Mais recentes</option>
+                  <option value="salario">Maior salário</option>
+                </select>
+              </label>
               <label>
                 <input type="checkbox" checked={soHoje} onChange={(e) => setSoHoje(e.target.checked)} /> Só de hoje
               </label>
@@ -241,6 +415,20 @@ export default function App() {
                   <input type="checkbox" checked={mostrarAntigas} onChange={(e) => setMostrarAntigas(e.target.checked)} />{' '}
                   Mostrar {qtdAntigas === 1 ? 'a vaga' : `as ${qtdAntigas} vagas`} com mais de {DIAS_MAXIMOS} dias
                 </label>
+              )}
+              {filtrando && (
+                <button
+                  className="link"
+                  onClick={() => {
+                    setLocal('todos')
+                    setFonte('')
+                    setSoNovas(false)
+                    setSoHoje(false)
+                    setBusca('')
+                  }}
+                >
+                  Limpar filtros
+                </button>
               )}
             </div>
 
@@ -263,14 +451,14 @@ export default function App() {
                   {!recolhida &&
                     (lista.length === 0 ? (
                       <p className="vazio">
-                        {faixa === 'COMBINA'
-                          ? 'Nada por aqui ainda. Clique em “Buscar vagas agora” ou cole uma vaga que você achou.'
-                          : 'Nenhuma vaga nesta faixa.'}
+                        {filtrando
+                          ? 'Nenhuma vaga desta faixa com esses filtros.'
+                          : faixa === 'COMBINA'
+                            ? 'Nada por aqui ainda. Clique em “Buscar vagas agora” ou cole uma vaga que você achou.'
+                            : 'Nenhuma vaga nesta faixa.'}
                       </p>
                     ) : (
-                      <ul className="linhas">
-                        {lista.map(linha)}
-                      </ul>
+                      <ul className="linhas">{lista.map(linha)}</ul>
                     ))}
                 </section>
               )
@@ -282,7 +470,7 @@ export default function App() {
                   <h2>
                     Já me candidatei <span className="contagem">{candidatadas.length}</span>
                   </h2>
-                  <p>Saem das listas acima quando você marca “Candidatado”.</p>
+                  <p>Mude a situação da vaga a cada etapa: teste, entrevista, proposta ou recusa.</p>
                   <button
                     className="link"
                     onClick={() => setCandidatadasAberto(!candidatadasAberto)}
@@ -321,6 +509,9 @@ export default function App() {
                 iaDisponivel={!!perfil?.iaDisponivel}
                 contato={perfil?.perfil.contato ?? null}
                 onMudou={aoMudarVaga}
+                onAbriuSite={() => {
+                  if (!emCandidatura(vagaAtual.status)) abertaNoSite.current = { id: vagaAtual.id, quando: Date.now() }
+                }}
               />
             ) : (
               <div className="painel-vazio">
@@ -331,6 +522,23 @@ export default function App() {
         </main>
       ) : (
         <RelatorioSemana />
+      )}
+
+      {vagaPergunta && (
+        <div className="pergunta-candidatura" role="dialog" aria-label="Você se candidatou?">
+          <p>
+            Você se candidatou para <strong>{vagaPergunta.titulo}</strong>
+            {vagaPergunta.empresa ? ` na ${vagaPergunta.empresa}` : ''}?
+          </p>
+          <div className="pergunta-botoes">
+            <button className="btn primario" onClick={() => responderCandidatura(true)}>
+              Sim, me candidatei
+            </button>
+            <button className="btn secundario" onClick={() => responderCandidatura(false)}>
+              Ainda não
+            </button>
+          </div>
+        </div>
       )}
 
       {colando && (
@@ -349,7 +557,16 @@ export default function App() {
 }
 
 export function rotuloStatus(s: Vaga['status']) {
-  return { NOVA: 'Nova', PREPARADA: 'Preparada', CANDIDATADO: 'Candidatei', DESCARTADA: 'Descartada' }[s]
+  return {
+    NOVA: 'Nova',
+    PREPARADA: 'Preparada',
+    CANDIDATADO: 'Candidatei',
+    TESTE: 'Teste técnico',
+    ENTREVISTA: 'Entrevista',
+    PROPOSTA: 'Proposta',
+    RECUSADO: 'Recusado',
+    DESCARTADA: 'Descartada',
+  }[s]
 }
 
 function FontesStatus({ coleta, ia, google }: { coleta: ResultadoColeta | null; ia?: boolean; google?: boolean }) {

@@ -4,7 +4,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,6 +16,12 @@ import org.springframework.stereotype.Repository;
 public class VagaRepository {
 
     private static final String SEP = "|";
+
+    /** Outro site em que a mesma vaga apareceu. */
+    public record OutroSite(String fonte, String url) {}
+
+    /** Mudança de etapa da candidatura, com a data. */
+    public record Etapa(Status status, Instant quando) {}
 
     private final JdbcClient jdbc;
 
@@ -38,18 +46,43 @@ public class VagaRepository {
                   faltando TEXT,
                   status TEXT NOT NULL
                 )""").update();
+        jdbc.sql("""
+                CREATE TABLE IF NOT EXISTS etapa (
+                  vaga_id TEXT NOT NULL,
+                  status TEXT NOT NULL,
+                  quando INTEGER NOT NULL
+                )""").update();
+        List<String> colunas = jdbc.sql("SELECT name FROM pragma_table_info('vaga')").query(String.class).list();
+        if (!colunas.contains("chave")) {
+            jdbc.sql("ALTER TABLE vaga ADD COLUMN chave TEXT").update();
+        }
+        if (!colunas.contains("tambem_em")) {
+            jdbc.sql("ALTER TABLE vaga ADD COLUMN tambem_em TEXT").update();
+        }
+        juntarRepetidasAntigas();
     }
 
-    /** @return true se a vaga era nova e foi gravada. */
+    /**
+     * @return true se a vaga era nova e foi gravada. A mesma vaga vinda de outro site não é gravada de novo:
+     *     o link fica guardado na que já existe.
+     */
     public boolean salvarSeNova(Vaga v) {
+        if (buscar(v.id()).isPresent()) {
+            return false;
+        }
+        Optional<Vaga> outra = parecida(v);
+        if (outra.isPresent()) {
+            adicionarOutroSite(outra.get().id(), v.fonte(), v.url());
+            return false;
+        }
         int n = jdbc.sql("""
                 INSERT OR IGNORE INTO vaga (id, fonte, titulo, empresa, cidade, uf, modelo, url, descricao,
-                  publicada_em, coletada_em, obrigatorias, desejaveis, faixa, faltando, status)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""")
+                  publicada_em, coletada_em, obrigatorias, desejaveis, faixa, faltando, status, chave)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""")
                 .params(v.id(), v.fonte(), v.titulo(), v.empresa(), v.cidade(), v.uf(), v.modelo(), v.url(),
                         v.descricao(), millis(v.publicadaEm()), millis(v.coletadaEm()), juntar(v.obrigatorias()),
                         juntar(v.desejaveis()), v.faixa() == null ? null : v.faixa().name(), juntar(v.faltando()),
-                        v.status().name())
+                        v.status().name(), chaveOuVazia(v))
                 .update();
         return n > 0;
     }
@@ -57,10 +90,10 @@ public class VagaRepository {
     public void atualizar(Vaga v) {
         jdbc.sql("""
                 UPDATE vaga SET titulo=?, empresa=?, cidade=?, uf=?, modelo=?, descricao=?, obrigatorias=?,
-                  desejaveis=?, faixa=?, faltando=?, status=? WHERE id=?""")
+                  desejaveis=?, faixa=?, faltando=?, status=?, chave=? WHERE id=?""")
                 .params(v.titulo(), v.empresa(), v.cidade(), v.uf(), v.modelo(), v.descricao(),
                         juntar(v.obrigatorias()), juntar(v.desejaveis()), v.faixa() == null ? null : v.faixa().name(),
-                        juntar(v.faltando()), v.status().name(), v.id())
+                        juntar(v.faltando()), v.status().name(), chaveOuVazia(v), v.id())
                 .update();
     }
 
@@ -78,6 +111,98 @@ public class VagaRepository {
                 .params(inicio.toEpochMilli(), fim.toEpochMilli()).query(this::mapear).list();
     }
 
+    /** Outra vaga já gravada com a mesma empresa e cargo (veio de outro site). */
+    public Optional<Vaga> parecida(Vaga v) {
+        String chave = ChaveVaga.de(v.empresa(), v.titulo());
+        if (chave == null) {
+            return Optional.empty();
+        }
+        return jdbc.sql("SELECT * FROM vaga WHERE chave=? AND id<>? ORDER BY coletada_em LIMIT 1")
+                .params(chave, v.id()).query(this::mapear).optional();
+    }
+
+    /** Os outros sites onde cada vaga apareceu, por id da vaga. */
+    public Map<String, List<OutroSite>> outrosSites() {
+        Map<String, List<OutroSite>> out = new HashMap<>();
+        jdbc.sql("SELECT id, tambem_em FROM vaga WHERE tambem_em IS NOT NULL AND tambem_em <> ''")
+                .query((rs, i) -> {
+                    out.put(rs.getString("id"), lerOutrosSites(rs.getString("tambem_em")));
+                    return 0;
+                }).list();
+        return out;
+    }
+
+    /** Registra a mudança de etapa com a data, para a linha do tempo da candidatura. */
+    public void registrarEtapa(String id, Status status, Instant quando) {
+        jdbc.sql("INSERT INTO etapa (vaga_id, status, quando) VALUES (?,?,?)")
+                .params(id, status.name(), quando.toEpochMilli()).update();
+    }
+
+    public List<Etapa> etapas(String id) {
+        return jdbc.sql("SELECT status, quando FROM etapa WHERE vaga_id=? ORDER BY quando").param(id)
+                .query((rs, i) -> new Etapa(Status.valueOf(rs.getString("status")),
+                        Instant.ofEpochMilli(rs.getLong("quando"))))
+                .list();
+    }
+
+    /** Quando cada vaga mudou de etapa pela última vez. */
+    public Map<String, Instant> ultimaMudancaDeEtapa() {
+        Map<String, Instant> out = new HashMap<>();
+        jdbc.sql("SELECT vaga_id, MAX(quando) AS q FROM etapa GROUP BY vaga_id").query((rs, i) -> {
+            out.put(rs.getString("vaga_id"), Instant.ofEpochMilli(rs.getLong("q")));
+            return 0;
+        }).list();
+        return out;
+    }
+
+    /** Muda quando chega vaga nova ou alguma muda de etapa: a tela compara e se atualiza sozinha. */
+    public String versao() {
+        return jdbc.sql("""
+                SELECT (SELECT COUNT(*) FROM vaga) || '-' || (SELECT COALESCE(MAX(coletada_em), 0) FROM vaga)
+                  || '-' || (SELECT COUNT(*) FROM etapa)""").query(String.class).single();
+    }
+
+    /**
+     * Vagas gravadas antes de existir a chave: calcula a chave e junta as repetidas que você ainda não mexeu
+     * (situação "Nova"). Fica a que você já mexeu, ou a encontrada primeiro.
+     */
+    void juntarRepetidasAntigas() {
+        jdbc.sql("SELECT * FROM vaga WHERE chave IS NULL").query(this::mapear).list()
+                .forEach(v -> jdbc.sql("UPDATE vaga SET chave=? WHERE id=?").params(chaveOuVazia(v), v.id()).update());
+        List<String> repetidas = jdbc.sql(
+                "SELECT chave FROM vaga WHERE chave <> '' GROUP BY chave HAVING COUNT(*) > 1").query(String.class)
+                .list();
+        for (String chave : repetidas) {
+            List<Vaga> grupo = jdbc.sql("SELECT * FROM vaga WHERE chave=? ORDER BY coletada_em").param(chave)
+                    .query(this::mapear).list();
+            Vaga fica = grupo.stream().filter(v -> v.status() != Status.NOVA).findFirst().orElse(grupo.get(0));
+            for (Vaga v : grupo) {
+                if (!v.id().equals(fica.id()) && v.status() == Status.NOVA) {
+                    adicionarOutroSite(fica.id(), v.fonte(), v.url());
+                    jdbc.sql("DELETE FROM vaga WHERE id=?").param(v.id()).update();
+                }
+            }
+        }
+    }
+
+    private void adicionarOutroSite(String id, String fonte, String url) {
+        String atual = jdbc.sql("SELECT COALESCE(tambem_em, '') FROM vaga WHERE id=?").param(id).query(String.class)
+                .single();
+        String propria = jdbc.sql("SELECT url FROM vaga WHERE id=?").param(id).query(String.class).single();
+        if (url == null || url.equals(propria) || atual.contains(url)) {
+            return;
+        }
+        String linha = fonte + " " + url;
+        jdbc.sql("UPDATE vaga SET tambem_em=? WHERE id=?").params(atual.isBlank() ? linha : atual + "\n" + linha, id)
+                .update();
+    }
+
+    private static List<OutroSite> lerOutrosSites(String texto) {
+        return Arrays.stream(texto.split("\n")).map(String::strip).filter(x -> x.contains(" "))
+                .map(x -> new OutroSite(x.substring(0, x.indexOf(' ')), x.substring(x.indexOf(' ') + 1)))
+                .toList();
+    }
+
     private Vaga mapear(ResultSet rs, int i) throws SQLException {
         long pub = rs.getLong("publicada_em");
         boolean pubNull = rs.wasNull();
@@ -88,6 +213,11 @@ public class VagaRepository {
                 Instant.ofEpochMilli(rs.getLong("coletada_em")), separar(rs.getString("obrigatorias")),
                 separar(rs.getString("desejaveis")), faixa == null ? null : Faixa.valueOf(faixa),
                 separar(rs.getString("faltando")), Status.valueOf(rs.getString("status")));
+    }
+
+    private static String chaveOuVazia(Vaga v) {
+        String c = ChaveVaga.de(v.empresa(), v.titulo());
+        return c == null ? "" : c;
     }
 
     private static Long millis(Instant i) {

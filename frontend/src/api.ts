@@ -1,5 +1,27 @@
 export type Faixa = 'COMBINA' | 'PARCIAL' | 'FORA'
-export type Status = 'NOVA' | 'PREPARADA' | 'CANDIDATADO' | 'DESCARTADA'
+export type Status =
+  | 'NOVA'
+  | 'PREPARADA'
+  | 'CANDIDATADO'
+  | 'TESTE'
+  | 'ENTREVISTA'
+  | 'PROPOSTA'
+  | 'RECUSADO'
+  | 'DESCARTADA'
+
+/** Já mandou o currículo: a vaga sai das listas de busca e vai para "Já me candidatei". */
+export const CANDIDATURA: Status[] = ['CANDIDATADO', 'TESTE', 'ENTREVISTA', 'PROPOSTA', 'RECUSADO']
+export const emCandidatura = (s: Status) => CANDIDATURA.includes(s)
+
+export interface OutroSite {
+  fonte: string
+  url: string
+}
+
+export interface Etapa {
+  status: Status
+  quando: string
+}
 
 export interface Vaga {
   id: string
@@ -19,6 +41,10 @@ export interface Vaga {
   faltando: string[]
   status: Status
   salario: Salario
+  /** A mesma vaga apareceu também nestes sites. */
+  tambemEm: OutroSite[]
+  /** Quando entrou na etapa atual (null se mudou antes de o Radar guardar datas). */
+  etapaDesde: string | null
 }
 
 /** Mensal, em R$. informado = a própria vaga diz; senão, estimativa de mercado pelo nível. */
@@ -55,6 +81,7 @@ export interface Preparo {
 export interface ResultadoColeta {
   quando: string
   novas: number
+  combinam: number
   encontradasPorFonte: Record<string, number>
   erros: Record<string, string>
 }
@@ -114,9 +141,10 @@ async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
 export const api = {
   vagas: () => pedir<Vaga[]>('/api/vagas'),
   detalhe: (id: string) =>
-    pedir<{ vaga: Vaga; preparo: Preparo | null; gupy: EscolhaGupy[] }>(`/api/vagas/${id}`),
+    pedir<{ vaga: Vaga; preparo: Preparo | null; gupy: EscolhaGupy[]; etapas: Etapa[] }>(`/api/vagas/${id}`),
   salvarPdf: (id: string) => pedir<{ arquivo: string; pasta: string }>(`/api/vagas/${id}/salvar-pdf`, { method: 'POST' }),
   abrirPasta: (id: string) => pedir<void>(`/api/vagas/${id}/abrir-pasta`, { method: 'POST' }),
+  versao: () => pedir<{ versao: string; coletando: boolean }>('/api/versao'),
   coletar: () => pedir<ResultadoColeta>('/api/coletar', { method: 'POST' }),
   ultimaColeta: () => pedir<ResultadoColeta | undefined>('/api/coletar/ultima'),
   importar: (url: string, texto: string) =>
