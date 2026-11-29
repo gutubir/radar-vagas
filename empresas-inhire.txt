@@ -1,0 +1,4 @@
+# Empresas que publicam vagas no InHire (cada uma tem a página empresa.inhire.app/vagas).
+# Uma por linha: o nome antes de ".inhire.app" ou o link da página de vagas. Linhas com # são comentário.
+# Para achar mais: pesquise no Google  site:inhire.app desenvolvedor  e copie o link da empresa aqui.
+db1

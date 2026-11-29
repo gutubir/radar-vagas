@@ -70,15 +70,28 @@ public class FiltroVagas {
         return true;
     }
 
-    boolean nivelOk(Vaga v) {
-        String titulo = Textos.normalizar(v.titulo()).replaceAll("[()\\[\\]/|,.-]", " ");
+    /**
+     * Para sites que listam as vagas sem a descrição (InHire): true quando o nível no título ou o local já bastam para
+     * descartar, e o Radar nem precisa buscar o detalhe.
+     */
+    public boolean descartaPeloAnuncio(Vaga semDescricao) {
+        return !localOk(semDescricao) || acimaDeJunior(semDescricao.titulo());
+    }
+
+    /** Título pede pleno, sênior, liderança... ("Júnior/Pleno" não conta: a empresa aceita júnior). */
+    private static boolean acimaDeJunior(String tituloOriginal) {
+        String titulo = Textos.normalizar(tituloOriginal).replaceAll("[()\\[\\]/|,.-]", " ");
         if (NIVEL_JUNIOR.matcher(titulo).find()) {
-            // "Júnior/Pleno": a empresa aceita júnior; só "pleno" não derruba
             titulo = titulo.replaceAll("\\b(pleno|pl)\\b", " ");
         }
-        if (NIVEL_ACIMA.matcher(titulo).find()) {
+        return NIVEL_ACIMA.matcher(titulo).find();
+    }
+
+    boolean nivelOk(Vaga v) {
+        if (acimaDeJunior(v.titulo())) {
             return false;
         }
+        String titulo = Textos.normalizar(v.titulo()).replaceAll("[()\\[\\]/|,.-]", " ");
         if (NIVEL_JUNIOR.matcher(titulo).find()) {
             return true;
         }

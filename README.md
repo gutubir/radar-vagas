@@ -21,6 +21,9 @@ buscou vagas hoje, busca sozinho.
 
 - **Gupy**: busca automática (API pública do portal, sem login).
 - **Remotar** (remotar.com.br): busca automática de vagas remotas no Brasil (API pública do site).
+- **InHire**: não tem portal geral, cada empresa tem a própria página (`empresa.inhire.app/vagas`). O Radar lê as
+  empresas listadas em `empresas-inhire.txt` (uma por linha, o nome ou o link da página) pela API pública que a
+  página usa. Para achar mais empresas, pesquise no Google `site:inhire.app desenvolvedor`.
 - **GitHub**: issues abertas de backend-br/vagas, frontendbr/vagas, react-brasil/vagas e soujava/vagas-java.
   Sem token o GitHub permite 60 pedidos por hora (a coleta usa 4); com `GITHUB_TOKEN` no ambiente, mais.
 - **Google Vagas (LinkedIn, Indeed, Glassdoor...)** via JSearch: precisa de `JSEARCH_API_KEY=` no `.env`.
