@@ -182,14 +182,35 @@ public class InHireFonte implements FonteVagas {
         if (publicada == null) {
             publicada = data(texto(j, "publishedAt"));
         }
-        return Vaga.nova("inhire", texto(j, "displayName"), nomeEmpresa.isEmpty() ? empresa : nomeEmpresa, cidade, uf,
-                modelo(texto(j, "workplaceType")), url(empresa, texto(j, "jobId")),
+        String titulo = texto(j, "displayName");
+        String jobId = texto(j, "jobId");
+        Vaga v = Vaga.nova("inhire", titulo, nomeEmpresa.isEmpty() ? empresa : nomeEmpresa, cidade, uf,
+                modelo(texto(j, "workplaceType")), url(empresa, jobId, titulo),
                 Textos.htmlParaTexto(texto(j, "description")), publicada);
+        // O id continua vindo do link sem o nome da vaga: título editado não vira vaga nova.
+        return new Vaga(Vaga.idPara("inhire", url(empresa, jobId)), v.fonte(), v.titulo(), v.empresa(), v.cidade(),
+                v.uf(), v.modelo(), v.url(), v.descricao(), v.publicadaEm(), v.coletadaEm(), v.obrigatorias(),
+                v.desejaveis(), v.faixa(), v.faltando(), v.status());
     }
 
+    /** Endereço base da vaga, sem o nome no fim: identifica a vaga, mas a página do InHire não abre assim. */
     static String url(String empresa, String jobId) {
         String pagina = pagina(empresa);
         return "https://" + tenant(empresa) + ".inhire.app/" + (pagina == null ? "" : pagina + "/") + "vagas/" + jobId;
+    }
+
+    /** O link que abre: a página de vagas do InHire só reconhece /vagas/{id}/{nome-da-vaga}. */
+    static String url(String empresa, String jobId, String titulo) {
+        return url(empresa, jobId) + "/" + slug(titulo);
+    }
+
+    /** "Desenvolvedor Fullstack Júnior - Java & Angular" → "desenvolvedor-fullstack-junior-java-and-angular". */
+    static String slug(String titulo) {
+        String s = java.text.Normalizer.normalize(titulo == null ? "" : titulo, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT)
+                .replace("&", " and ").replace("|", " or ")
+                .replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        return s.isEmpty() ? "-" : s;
     }
 
     /** "cielo/tecnologia" → "cielo" (vai no cabeçalho X-Tenant). */

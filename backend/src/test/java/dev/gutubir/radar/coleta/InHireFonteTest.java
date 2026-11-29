@@ -45,6 +45,9 @@ class InHireFonteTest {
         assertThat(InHireFonte.tenant("cielo/tecnologia")).isEqualTo("cielo");
         assertThat(InHireFonte.url("cielo/tecnologia", "abc")).isEqualTo("https://cielo.inhire.app/tecnologia/vagas/abc");
         assertThat(InHireFonte.url("db1", "abc")).isEqualTo("https://db1.inhire.app/vagas/abc");
+        assertThat(InHireFonte.slug("AI Software Engineering | Senior")).isEqualTo("ai-software-engineering-or-senior");
+        assertThat(InHireFonte.slug("Desenvolvedor(a) Mobile Pleno - React Native ✨"))
+                .isEqualTo("desenvolvedor-a-mobile-pleno-react-native");
     }
 
     @Test
@@ -61,7 +64,7 @@ class InHireFonteTest {
         List<Vaga> vagas = fonte.buscar();
 
         assertThat(pedidos.get(0)).isEqualTo("/job-posts/public/pages/careerPage/tecnologia");
-        assertThat(vagas.get(0).url()).startsWith("https://db1.inhire.app/tecnologia/vagas/");
+        assertThat(vagas.get(0).url()).startsWith("https://db1.inhire.app/tecnologia/vagas/").endsWith("-java-and-angular");
     }
 
     @Test
@@ -90,7 +93,11 @@ class InHireFonteTest {
         assertThat(v.titulo()).isEqualTo("Desenvolvedor Fullstack Júnior - Java & Angular");
         assertThat(v.empresa()).isEqualTo("DB1 Group");
         assertThat(v.modelo()).isEqualTo("remoto");
-        assertThat(v.url()).isEqualTo("https://db1.inhire.app/vagas/4edc9a91-76a5-4278-b8da-3fe6ea5ac258");
+        // sem o nome da vaga no fim, a página do InHire mostra 404
+        assertThat(v.url()).isEqualTo("https://db1.inhire.app/vagas/4edc9a91-76a5-4278-b8da-3fe6ea5ac258"
+                + "/desenvolvedor-fullstack-junior-java-and-angular");
+        // o id não muda com o nome: as vagas já salvas continuam as mesmas
+        assertThat(v.id()).isEqualTo(Vaga.idPara("inhire", "https://db1.inhire.app/vagas/4edc9a91-76a5-4278-b8da-3fe6ea5ac258"));
         assertThat(v.descricao()).contains("cada linha de código").contains("Spring Boot").doesNotContain("&oacute;");
         // republicada depois: vale a data mais nova
         assertThat(v.publicadaEm()).isEqualTo(Instant.parse("2026-11-27T20:06:32.613Z"));
