@@ -75,8 +75,21 @@ public class FiltroVagas {
      * descartar, e o Radar nem precisa buscar o detalhe.
      */
     public boolean descartaPeloAnuncio(Vaga semDescricao) {
-        return !localOk(semDescricao) || acimaDeJunior(semDescricao.titulo());
+        if (!localOk(semDescricao) || acimaDeJunior(semDescricao.titulo())) {
+            return true;
+        }
+        // Título claramente de outra área ("Analista de Atendimento Jr."): a descrição não muda nada.
+        // Sem palavra de outra área ("Q.A Automation Engineer"), a área se decide pela descrição.
+        String titulo = Textos.normalizar(semDescricao.titulo()).replaceAll("[()\\[\\]/|,.\\-—]", " ");
+        return OUTRA_AREA_TITULO.matcher(titulo).find() && !AREA_DEV_TITULO.matcher(titulo).find();
     }
+
+    private static final Pattern OUTRA_AREA_TITULO = Pattern.compile(
+            "\\b(atendimento|comercial|vendas|vendedor\\w*|sdr|bdr|closer|financeir\\w*|contab\\w*|fiscal|juridic\\w*"
+                    + "|advogad\\w*|recursos humanos|rh|pessoas e cultura|gente e gestao|departamento pessoal"
+                    + "|recrutador\\w*|talent acquisition|marketing|social media|designer|customer success"
+                    + "|sucesso do cliente|credito|cobranca|logistic\\w*|compras|administrativ\\w*|aprendiz|motorista"
+                    + "|operador\\w*|auxiliar|executiv\\w* de (contas|vendas)|account executive|suprimentos)\\b");
 
     /** Título pede pleno, sênior, liderança... ("Júnior/Pleno" não conta: a empresa aceita júnior). */
     private static boolean acimaDeJunior(String tituloOriginal) {

@@ -50,8 +50,10 @@ public class InHireFonte implements FonteVagas {
 
     private static final Logger log = LoggerFactory.getLogger(InHireFonte.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
-    private static final Pattern NOME = Pattern.compile("[a-z0-9-]+");
-    private static final Pattern LINK = Pattern.compile("(?:https?://)?([a-z0-9-]+)\\.inhire\\.app\\b.*");
+    /** "empresa" ou "empresa/pagina" (algumas empresas têm páginas de vagas separadas, como cielo/tecnologia). */
+    private static final Pattern NOME = Pattern.compile("[a-z0-9-]+(/[a-z0-9-]+)?");
+    private static final Pattern LINK = Pattern.compile(
+            "(?:https?://)?(?:www\\.)?([a-z0-9-]+)\\.inhire\\.app(?:/(?!vagas\\b)([a-z0-9-]+))?(?:/.*)?");
 
     private final Path arquivo;
     private final FiltroVagas filtro;
@@ -70,7 +72,7 @@ public class InHireFonte implements FonteVagas {
 
     private static Http padrao() {
         HttpJson json = new HttpJson();
-        return (uri, empresa) -> json.get(uri, "InHire (" + empresa + ")", Map.of("X-Tenant", empresa));
+        return (uri, empresa) -> json.get(uri, "InHire (" + empresa + ")", Map.of("X-Tenant", tenant(empresa)));
     }
 
     @Override
@@ -78,30 +80,47 @@ public class InHireFonte implements FonteVagas {
         return "inhire";
     }
 
+    /** Empresas buscadas ao mesmo tempo: com mais de 100 na lista, uma por vez levaria minutos. */
+    static final int EM_PARALELO = 4;
+
     @Override
     public List<Vaga> buscar() throws IOException, InterruptedException {
+        List<String> empresas = empresas();
+        List<java.util.concurrent.Future<List<Vaga>>> tarefas;
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(EM_PARALELO);
+        try {
+            tarefas = pool.invokeAll(empresas.stream()
+                    .map(e -> (java.util.concurrent.Callable<List<Vaga>>) () -> buscarEmpresa(e)).toList());
+        } finally {
+            pool.shutdownNow();
+        }
         Map<String, Vaga> porId = new LinkedHashMap<>();
         List<String> erros = new ArrayList<>();
-        List<String> empresas = empresas();
-        for (String empresa : empresas) {
+        for (int i = 0; i < empresas.size(); i++) {
             try {
-                for (Anuncio a : anuncios(http.get(URI.create(API), empresa), empresa)) {
-                    if (!a.brasil() || filtro.descartaPeloAnuncio(a.comoVaga())) {
-                        continue;
-                    }
-                    Thread.sleep(300);
-                    Vaga v = converter(http.get(URI.create(API + "/" + a.jobId()), empresa), empresa);
-                    porId.putIfAbsent(v.id(), v);
-                }
-            } catch (IOException | RuntimeException e) {
-                log.warn("InHire: {} falhou: {}", empresa, e.getMessage());
-                erros.add(empresa + " (" + e.getMessage() + ")");
+                tarefas.get(i).get().forEach(v -> porId.putIfAbsent(v.id(), v));
+            } catch (java.util.concurrent.ExecutionException e) {
+                log.warn("InHire: {} falhou: {}", empresas.get(i), e.getCause().getMessage());
+                erros.add(empresas.get(i) + " (" + e.getCause().getMessage() + ")");
             }
         }
         if (!erros.isEmpty() && erros.size() == empresas.size()) {
             throw new IOException("Nenhuma empresa do InHire respondeu: " + String.join(", ", erros));
         }
         return new ArrayList<>(porId.values());
+    }
+
+    private List<Vaga> buscarEmpresa(String empresa) throws IOException, InterruptedException {
+        String lista = pagina(empresa) == null ? API : API + "/careerPage/" + pagina(empresa);
+        List<Vaga> out = new ArrayList<>();
+        for (Anuncio a : anuncios(http.get(URI.create(lista), empresa), empresa)) {
+            if (!a.brasil() || filtro.descartaPeloAnuncio(a.comoVaga())) {
+                continue;
+            }
+            Thread.sleep(150);
+            out.add(converter(http.get(URI.create(API + "/" + a.jobId()), empresa), empresa));
+        }
+        return out;
     }
 
     /** As empresas de empresas-inhire.txt (ou a DB1, se o arquivo não existir). */
@@ -124,7 +143,7 @@ public class InHireFonte implements FonteVagas {
             String l = linha.replaceAll("#.*", "").strip().toLowerCase(Locale.ROOT);
             var link = LINK.matcher(l);
             if (link.matches()) {
-                l = link.group(1);
+                l = link.group(2) == null ? link.group(1) : link.group(1) + "/" + link.group(2);
             }
             if (NOME.matcher(l).matches()) {
                 out.add(l);
@@ -169,7 +188,20 @@ public class InHireFonte implements FonteVagas {
     }
 
     static String url(String empresa, String jobId) {
-        return "https://" + empresa + ".inhire.app/vagas/" + jobId;
+        String pagina = pagina(empresa);
+        return "https://" + tenant(empresa) + ".inhire.app/" + (pagina == null ? "" : pagina + "/") + "vagas/" + jobId;
+    }
+
+    /** "cielo/tecnologia" → "cielo" (vai no cabeçalho X-Tenant). */
+    static String tenant(String empresa) {
+        int barra = empresa.indexOf('/');
+        return barra < 0 ? empresa : empresa.substring(0, barra);
+    }
+
+    /** "cielo/tecnologia" → "tecnologia"; null para a página principal da empresa. */
+    static String pagina(String empresa) {
+        int barra = empresa.indexOf('/');
+        return barra < 0 ? null : empresa.substring(barra + 1);
     }
 
     private static String modelo(String workplaceType) {

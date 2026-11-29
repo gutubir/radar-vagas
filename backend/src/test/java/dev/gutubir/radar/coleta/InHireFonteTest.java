@@ -33,15 +33,47 @@ class InHireFonteTest {
     }
 
     @Test
+    void empresaComPaginaDeVagasSeparada() {
+        String texto = """
+                cielo/tecnologia
+                https://magazineluiza.inhire.app/luizalabs/vagas
+                https://sidia.inhire.app/sidia/vagas/2d40cbbd-5189/desenvolvedor-jr
+                https://db1.inhire.app/vagas/4edc9a91/desenvolvedor
+                """;
+        assertThat(InHireFonte.empresas(texto))
+                .containsExactly("cielo/tecnologia", "magazineluiza/luizalabs", "sidia/sidia", "db1");
+        assertThat(InHireFonte.tenant("cielo/tecnologia")).isEqualTo("cielo");
+        assertThat(InHireFonte.url("cielo/tecnologia", "abc")).isEqualTo("https://cielo.inhire.app/tecnologia/vagas/abc");
+        assertThat(InHireFonte.url("db1", "abc")).isEqualTo("https://db1.inhire.app/vagas/abc");
+    }
+
+    @Test
+    void paginaSeparadaUsaOEnderecoDaPagina(@TempDir Path home) throws Exception {
+        Files.writeString(home.resolve("empresas-inhire.txt"), "db1/tecnologia\n");
+        List<String> pedidos = java.util.Collections.synchronizedList(new ArrayList<>());
+        String lista = arquivo("inhire-lista.json");
+        String vaga = arquivo("inhire-vaga.json");
+        var fonte = new InHireFonte(home.toString(), new FiltroVagas(), (uri, empresa) -> {
+            pedidos.add(uri.getPath());
+            return uri.getPath().endsWith("/careerPage/tecnologia") ? lista : vaga;
+        });
+
+        List<Vaga> vagas = fonte.buscar();
+
+        assertThat(pedidos.get(0)).isEqualTo("/job-posts/public/pages/careerPage/tecnologia");
+        assertThat(vagas.get(0).url()).startsWith("https://db1.inhire.app/tecnologia/vagas/");
+    }
+
+    @Test
     void soBuscaODetalheDasVagasQuePodemServir() throws Exception {
         List<InHireFonte.Anuncio> anuncios = InHireFonte.anuncios(arquivo("inhire-lista.json"), "db1");
         assertThat(anuncios).hasSize(7);
 
         var filtro = new FiltroVagas();
         assertThat(anuncios.stream().filter(a -> a.brasil() && !filtro.descartaPeloAnuncio(a.comoVaga())).map(InHireFonte.Anuncio::jobId))
-                // fica (a área se decide depois, pela descrição): júnior remoto, comercial júnior remoto,
-                // estágio em Floripa, QA remoto sem nível no título. Sai: pleno e estágio em Maringá.
-                .containsExactly("4edc9a91-76a5-4278-b8da-3fe6ea5ac258", "b4", "b5", "b6");
+                // fica: júnior remoto, estágio em Floripa, QA remoto sem nível no título (a área se decide pela
+                // descrição). Sai: pleno, estágio em Maringá e "Analista Comercial Júnior" (título de outra área).
+                .containsExactly("4edc9a91-76a5-4278-b8da-3fe6ea5ac258", "b5", "b6");
         assertThat(anuncios.get(3).brasil()).isFalse(); // a vaga do México nem é considerada
 
         InHireFonte.Anuncio floripa = anuncios.get(5);
@@ -67,7 +99,7 @@ class InHireFonteTest {
     @Test
     void empresaQueSaiuDoInHireNaoAtrapalhaAsOutras(@TempDir Path home) throws Exception {
         Files.writeString(home.resolve("empresas-inhire.txt"), "sumiu\ndb1\n");
-        List<String> pedidos = new ArrayList<>();
+        List<String> pedidos = java.util.Collections.synchronizedList(new ArrayList<>());
         String lista = arquivo("inhire-lista.json");
         String vaga = arquivo("inhire-vaga.json");
         var fonte = new InHireFonte(home.toString(), new FiltroVagas(), (uri, empresa) -> {
@@ -81,7 +113,7 @@ class InHireFonteTest {
         List<Vaga> vagas = fonte.buscar();
 
         assertThat(vagas).hasSize(1); // o detalhe de teste é sempre a mesma vaga
-        assertThat(pedidos).hasSize(1 + 1 + 4); // sumiu + lista da db1 + 4 detalhes
+        assertThat(pedidos).hasSize(1 + 1 + 3); // sumiu + lista da db1 + 3 detalhes
     }
 
     @Test
