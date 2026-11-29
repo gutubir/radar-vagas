@@ -993,8 +993,7 @@ code {
   bottom: 1.5rem;
   max-width: 380px;
   background: var(--folha);
-  border: 1px solid var(--linha);
-  border-left: 4px solid var(--radar);
+  border: 2px solid var(--radar);
   border-radius: 6px;
   padding: 1rem 1.1rem;
   box-shadow: 0 8px 24px rgba(22, 34, 58, 0.18);
