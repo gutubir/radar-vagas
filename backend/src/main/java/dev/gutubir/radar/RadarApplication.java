@@ -33,6 +33,7 @@ public class RadarApplication {
             try (ConfigurableApplicationContext ctx = app.run(args)) {
                 ResultadoColeta r = ctx.getBean(ColetaService.class).coletar();
                 ctx.getBean(dev.gutubir.radar.coleta.NotificacaoWindows.class).avisar(r, false);
+                ctx.getBean(dev.gutubir.radar.coleta.NotificacaoCelular.class).avisar(r);
                 System.out.println("Coleta concluída: " + r.novas() + " vagas novas. Erros: " + r.erros());
             }
             return;

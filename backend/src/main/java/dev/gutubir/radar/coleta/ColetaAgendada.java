@@ -20,18 +20,23 @@ public class ColetaAgendada {
     private final VagaRepository repo;
     private final boolean aoAbrirLigado;
     private final NotificacaoWindows notificacao;
+    private final NotificacaoCelular celular;
 
     public ColetaAgendada(ColetaService coleta, VagaRepository repo, NotificacaoWindows notificacao,
+            NotificacaoCelular celular,
             @org.springframework.beans.factory.annotation.Value("${radar.coleta-ao-abrir:true}") boolean aoAbrirLigado) {
         this.coleta = coleta;
         this.repo = repo;
         this.aoAbrirLigado = aoAbrirLigado;
         this.notificacao = notificacao;
+        this.celular = celular;
     }
 
     @Scheduled(cron = "0 0 8 * * *", zone = "America/Sao_Paulo")
     public void diaria() {
-        notificacao.avisar(coleta.coletar(), true);
+        ResultadoColeta r = coleta.coletar();
+        notificacao.avisar(r, true);
+        celular.avisar(r);
     }
 
     @Async

@@ -59,6 +59,7 @@ public class ColetaService {
         int combinam = 0;
         Map<String, Integer> encontradas = new LinkedHashMap<>();
         Map<String, String> erros = new LinkedHashMap<>();
+        List<Vaga> vagasNovas = new java.util.ArrayList<>();
         for (FonteVagas fonte : fontes) {
             if (!fonte.ativa()) {
                 continue;
@@ -74,6 +75,7 @@ public class ColetaService {
                     Vaga classificada = classificar(v);
                     if (repo.salvarSeNova(classificada)) {
                         novas++;
+                        vagasNovas.add(classificada);
                         if (classificada.faixa() == dev.gutubir.radar.vaga.Faixa.COMBINA) {
                             combinam++;
                         }
@@ -88,7 +90,7 @@ public class ColetaService {
                 erros.put(fonte.nome(), e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
             }
         }
-        ultima = new ResultadoColeta(Instant.now(), novas, combinam, encontradas, erros);
+        ultima = new ResultadoColeta(Instant.now(), novas, combinam, encontradas, erros, vagasNovas);
         log.info("Coleta: {} novas ({} combinam), por fonte {}, erros {}", novas, combinam, encontradas, erros);
         return ultima;
     }

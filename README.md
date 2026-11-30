@@ -54,6 +54,26 @@ powershell -ExecutionPolicy Bypass -File scripts\agendar.ps1
 Cria a tarefa "Radar de Vagas - coleta" no Agendador do Windows (todo dia às 8h, log em `dados\coleta.log`).
 Quando a coleta automática acha vaga nova que combina com você, aparece um aviso no canto da tela do Windows.
 
+### Aviso no celular (Telegram ou Discord)
+
+Depois da coleta automática, o Radar manda as vagas novas que **combinam** ou estão **quase lá** (cargo, empresa,
+local, salário, o que falta e o link). Coleta sem vaga boa não manda nada. Os dois canais são opcionais e
+podem funcionar juntos:
+
+- **Telegram**: no Telegram, abra o @BotFather, mande `/newbot` e escolha um nome. Ele responde com o token:
+  coloque no `.env` como `TELEGRAM_BOT_TOKEN=...`. Depois abra o seu bot e mande qualquer mensagem (um "oi"):
+  na primeira vez, o Radar descobre o seu chat por essa mensagem e guarda em `dados/telegram-chat.txt`.
+- **Discord**: no canal, Editar canal → Integrações → Webhooks → Novo webhook → Copiar URL, e coloque no `.env`
+  como `DISCORD_WEBHOOK_URL=...`.
+
+Para testar sem esperar a coleta (manda as 3 vagas boas mais recentes):
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8080/api/notificacoes/teste
+```
+
+O token e o webhook ficam só no `.env`, que não vai para o Git.
+
 ### No dia a dia
 
 - **Selo "Nova"**: marca as vagas que chegaram desde a sua última visita. Dá para ver só elas.
