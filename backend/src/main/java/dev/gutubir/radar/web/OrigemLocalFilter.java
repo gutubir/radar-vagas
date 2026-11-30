@@ -20,11 +20,20 @@ public class OrigemLocalFilter extends OncePerRequestFilter {
     private static final Set<String> HOSTS = Set.of("localhost", "127.0.0.1", "[::1]", "::1");
 
     static boolean permitido(String origem) {
+        return permitido(origem, null);
+    }
+
+    /** Local, ou a própria página do Radar aberta por outro endereço (o túnel, que já passou pela senha). */
+    static boolean permitido(String origem, String hostDoPedido) {
         if (origem == null || origem.isBlank()) {
             return true;
         }
         try {
-            String host = URI.create(origem.strip()).getHost();
+            URI uri = URI.create(origem.strip());
+            String host = uri.getHost();
+            if (host != null && hostDoPedido != null && uri.getAuthority().equalsIgnoreCase(hostDoPedido.strip())) {
+                return true;
+            }
             return host != null && HOSTS.contains(host.toLowerCase());
         } catch (IllegalArgumentException e) {
             return false;
@@ -36,7 +45,7 @@ public class OrigemLocalFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         boolean leitura = "GET".equals(req.getMethod()) || "HEAD".equals(req.getMethod())
                 || "OPTIONS".equals(req.getMethod());
-        if (!leitura && !permitido(req.getHeader("Origin"))) {
+        if (!leitura && !permitido(req.getHeader("Origin"), req.getHeader("Host"))) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Origem não permitida");
             return;
         }

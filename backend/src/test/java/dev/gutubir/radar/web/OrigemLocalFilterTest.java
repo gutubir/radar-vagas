@@ -14,4 +14,10 @@ class OrigemLocalFilterTest {
         assertThat(OrigemLocalFilter.permitido("https://site-malicioso.com")).isFalse();
         assertThat(OrigemLocalFilter.permitido("http://localhost.evil.com")).isFalse();
     }
+
+    @Test
+    void aceitaAPropriaPaginaAbertaPeloTunel() {
+        assertThat(OrigemLocalFilter.permitido("https://abc.trycloudflare.com", "abc.trycloudflare.com")).isTrue();
+        assertThat(OrigemLocalFilter.permitido("https://site-malicioso.com", "abc.trycloudflare.com")).isFalse();
+    }
 }

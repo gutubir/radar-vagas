@@ -102,6 +102,12 @@ várias). Na primeira vez, lê só os últimos 7 dias.
 A sessão fica em `dados/telegram.session` e **dá acesso à sua conta**: não compartilhe. Para desconectar o Radar:
 `python scripts	elegram_grupos.py sair` (ou encerre a sessão em Telegram > Configurações > Dispositivos).
 
+### Ver o Radar fora de casa (túnel do Cloudflare)
+
+Com o Radar aberto, `cloudflared tunnel --url http://localhost:8080` cria um link `https://...trycloudflare.com` (muda
+a cada vez). Quem chega por esse link precisa da senha `RADAR_SENHA` do `.env` (o usuário pode ser qualquer um); sem
+ela configurada, o acesso de fora fica fechado. No próprio computador nada muda. Feche o túnel quando não precisar mais.
+
 ### No dia a dia
 
 - **Selo "Nova"**: marca as vagas que chegaram desde a sua última visita. Dá para ver só elas.
