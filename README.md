@@ -83,6 +83,25 @@ Invoke-RestMethod -Method Post http://localhost:8080/api/notificacoes/teste
 
 O token e o webhook ficam só no `.env`, que não vai para o Git.
 
+### Grupos do Telegram (opcional)
+
+Grupos como a Comunidade Café Bugado não têm página pública: só dá para ler entrando com uma conta. O Radar lê com a
+**sua** conta, pelo script `scripts/telegram_grupos.py` (biblioteca Telethon). Ele só lê: não manda mensagem, não entra
+em grupo e não marca nada como lido.
+
+1. `python -m pip install --user telethon`
+2. Em https://my.telegram.org entre com seu telefone, abra **API development tools** e crie um app (nome e descrição
+   quaisquer). Copie o `api_id` e o `api_hash` para o `.env`: `TELEGRAM_API_ID=...` e `TELEGRAM_API_HASH=...`.
+3. Num terminal, na pasta do projeto: `python scripts	elegram_grupos.py login`. Ele pede o telefone e o código que
+   chega no Telegram (e a senha de duas etapas, se você usa). Só precisa fazer uma vez.
+4. Os grupos e canais ficam em `grupos-telegram.txt` (o @nome ou um link t.me de qualquer mensagem do grupo).
+
+Na coleta, as mensagens novas que parecem vaga viram vagas (uma lista "7 vagas da semana", com um link por vaga, vira
+várias). Na primeira vez, lê só os últimos 7 dias.
+
+A sessão fica em `dados/telegram.session` e **dá acesso à sua conta**: não compartilhe. Para desconectar o Radar:
+`python scripts	elegram_grupos.py sair` (ou encerre a sessão em Telegram > Configurações > Dispositivos).
+
 ### No dia a dia
 
 - **Selo "Nova"**: marca as vagas que chegaram desde a sua última visita. Dá para ver só elas.

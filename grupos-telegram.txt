@@ -1,0 +1,5 @@
+# Grupos e canais do Telegram que o Radar lê com a sua conta (veja "Grupos do Telegram" no README).
+# Uma por linha: o @nome ou um link t.me/nome (pode ser o link de qualquer mensagem do grupo).
+# A sua conta precisa já estar no grupo.
+jornadati        # Comunidade Café Bugado
+CafeinaVagas     # Cafeína Vagas (iniciantes em TI)
