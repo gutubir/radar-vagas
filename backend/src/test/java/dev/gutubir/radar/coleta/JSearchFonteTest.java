@@ -60,6 +60,21 @@ class JSearchFonteTest {
     }
 
     @Test
+    void termosDoDiaUsamACotaQueSobrouEFazemRodizio() {
+        LocalDate dia1 = LocalDate.of(2026, 12, 1);
+        // começo do mês: 180 / 31 dias = 5 por dia, os dois fixos primeiro
+        assertThat(JSearchFonte.termosDoDia(dia1, 0)).hasSize(5)
+                .startsWith("desenvolvedor júnior remoto", "desenvolvedor júnior em Florianópolis");
+        assertThat(JSearchFonte.termosDoDia(dia1, 0)).doesNotHaveDuplicates()
+                .isNotEqualTo(JSearchFonte.termosDoDia(dia1.plusDays(1), 0)); // o rodízio anda
+        // fim do mês com cota sobrando (PC desligado vários dias): usa mais, até 8
+        assertThat(JSearchFonte.termosDoDia(LocalDate.of(2026, 11, 30), 12)).hasSize(8);
+        // cota quase no fim: o que der, e nada abaixo do mínimo
+        assertThat(JSearchFonte.termosDoDia(LocalDate.of(2026, 11, 20), 176)).hasSize(3);
+        assertThat(JSearchFonte.termosDoDia(LocalDate.of(2026, 11, 20), 178)).isEmpty();
+    }
+
+    @Test
     void semChaveNaoBusca() {
         JSearchFonte f = new JSearchFonte(home.toString(), null);
         assertThat(f.ativa(LocalDate.of(2026, 11, 28))).isFalse();
@@ -71,7 +86,7 @@ class JSearchFonteTest {
         JSearchFonte f = new JSearchFonte(home.toString(), "chave-teste");
         assertThat(f.ativa(hoje)).isTrue();
 
-        f.registrar(hoje, JSearchFonte.TERMOS.size());
+        f.registrar(hoje, JSearchFonte.MAXIMO_POR_DIA);
         assertThat(f.ativa(hoje)).as("já buscou hoje").isFalse();
         assertThat(f.ativa(hoje.plusDays(1))).isTrue();
 
@@ -80,7 +95,7 @@ class JSearchFonteTest {
         assertThat(depois.ativa(hoje)).isFalse();
 
         for (int d = 1; d <= 50; d++) {
-            depois.registrar(hoje.withDayOfMonth(1).plusDays(d % 28), JSearchFonte.TERMOS.size());
+            depois.registrar(hoje.withDayOfMonth(1).plusDays(d % 28), JSearchFonte.MAXIMO_POR_DIA);
         }
         assertThat(depois.pedidosNoMes(hoje)).isGreaterThan(JSearchFonte.LIMITE_MENSAL);
         assertThat(depois.ativa(hoje.withDayOfMonth(29))).as("passou do limite do mês").isFalse();

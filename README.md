@@ -41,7 +41,9 @@ buscou vagas hoje, busca sozinho.
 - **Google Vagas (LinkedIn, Indeed, Glassdoor...)** via JSearch: precisa de `JSEARCH_API_KEY=` no `.env`.
   Como pegar a chave: crie uma conta grátis em rapidapi.com, abra a API "JSearch" (letscrape), assine o plano
   **Basic** (grátis, 200 buscas/mês, sem cartão) e copie a "X-RapidAPI-Key". O Radar busca no máximo uma vez por dia
-  (4 buscas) e para em 180 no mês; o uso fica em `dados/jsearch-uso.json`.
+  e para em 180 no mês. São de 3 a 8 buscas por dia, conforme a cota que sobrou: duas fixas (júnior remoto e júnior
+  em Florianópolis) e as outras num rodízio de termos (Java, back-end, full stack, estágio, QA, suporte...). Dias com o
+  PC desligado deixam buscas para os outros. O uso fica em `dados/jsearch-uso.json`.
 - Só entram vagas de desenvolvimento (ou QA/dados): o Remotar devolve vagas de RH, marketing etc. e o filtro tira.
 - **LinkedIn e Indeed**: bloqueiam leitura automática. A tela tem links de busca já filtrados; achou uma vaga
   boa, use **Colar vaga** (link + texto) e ela entra na lista classificada.

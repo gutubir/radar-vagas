@@ -27,8 +27,10 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * JSearch (RapidAPI): as vagas do Google Vagas, que junta LinkedIn, Indeed, Glassdoor e outros sites.
- * Precisa de JSEARCH_API_KEY no .env. O plano grátis tem 200 pedidos por mês com limite rígido: a coleta faz
- * no máximo uma busca por dia ({@link #TERMOS}, um pedido cada) e para em {@link #LIMITE_MENSAL}.
+ * Precisa de JSEARCH_API_KEY no .env. O plano grátis tem 200 pedidos por mês com limite rígido: a coleta busca uma
+ * vez por dia, um pedido por termo, e para em {@link #LIMITE_MENSAL}. Os termos fixos ({@link #SEMPRE}) entram todo
+ * dia; os outros ({@link #RODIZIO}) se revezam. Quantos termos por dia depende do que sobrou da cota: dias com o PC
+ * desligado deixam pedidos para os outros.
  * O uso fica em dados/jsearch-uso.json.
  */
 @Component
@@ -38,8 +40,14 @@ public class JSearchFonte implements FonteVagas {
 
     static final String BASE = "https://jsearch.p.rapidapi.com/search-v2";
     static final int LIMITE_MENSAL = 180;
-    static final List<String> TERMOS = List.of("desenvolvedor júnior remoto", "desenvolvedor júnior em Florianópolis",
-            "estágio desenvolvimento de software", "programador júnior remoto");
+    static final List<String> SEMPRE = List.of("desenvolvedor júnior remoto", "desenvolvedor júnior em Florianópolis");
+    static final List<String> RODIZIO = List.of("desenvolvedor java júnior", "desenvolvedor back-end júnior",
+            "estágio desenvolvimento de software", "desenvolvedor full stack júnior", "programador júnior remoto",
+            "desenvolvedor front-end júnior react", "analista de sistemas júnior", "trainee desenvolvimento de software",
+            "desenvolvedor python júnior", "analista de suporte júnior Florianópolis", "analista de testes QA júnior",
+            "desenvolvedor júnior São José SC", "estágio programação remoto", "desenvolvedor spring boot júnior");
+    static final int MINIMO_POR_DIA = 3;
+    static final int MAXIMO_POR_DIA = 8;
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -77,7 +85,26 @@ public class JSearchFonte implements FonteVagas {
         }
         Uso uso = lerUso();
         boolean jaBuscouHoje = hoje.toString().equals(uso.ultimoDia());
-        return !jaBuscouHoje && pedidosNoMes(hoje) + TERMOS.size() <= LIMITE_MENSAL;
+        return !jaBuscouHoje && !termosDoDia(hoje, pedidosNoMes(hoje)).isEmpty();
+    }
+
+    /**
+     * Os termos de hoje: a cota que sobrou dividida pelos dias que faltam no mês (entre 3 e 8), os fixos primeiro e o
+     * resto do rodízio, que anda a cada dia. Vazio quando a cota não dá nem para o mínimo.
+     */
+    static List<String> termosDoDia(LocalDate hoje, int usados) {
+        int sobra = LIMITE_MENSAL - usados;
+        int dias = hoje.lengthOfMonth() - hoje.getDayOfMonth() + 1;
+        int quantos = Math.min(sobra, Math.max(MINIMO_POR_DIA, Math.min(MAXIMO_POR_DIA, sobra / dias)));
+        if (quantos < MINIMO_POR_DIA) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>(SEMPRE.subList(0, Math.min(SEMPRE.size(), quantos)));
+        int inicio = (hoje.getDayOfYear() * (MAXIMO_POR_DIA - SEMPRE.size())) % RODIZIO.size();
+        for (int i = 0; out.size() < quantos && i < RODIZIO.size(); i++) {
+            out.add(RODIZIO.get((inicio + i) % RODIZIO.size()));
+        }
+        return out;
     }
 
     @Override
@@ -85,7 +112,9 @@ public class JSearchFonte implements FonteVagas {
         LocalDate hoje = LocalDate.now(FUSO);
         Map<String, String> cab = Map.of("x-rapidapi-key", chave, "x-rapidapi-host", "jsearch.p.rapidapi.com");
         Map<String, Vaga> porId = new LinkedHashMap<>();
-        for (String termo : TERMOS) {
+        List<String> termos = termosDoDia(hoje, pedidosNoMes(hoje));
+        log.info("JSearch: {} buscas hoje: {}", termos.size(), termos);
+        for (String termo : termos) {
             registrar(hoje, 1); // conta antes: pedido que falha também gasta a cota
             converter(http.get(urlBusca(termo), "JSearch", cab)).forEach(v -> porId.putIfAbsent(v.id(), v));
             Thread.sleep(300);
