@@ -119,6 +119,28 @@ várias). Na primeira vez, lê só os últimos 7 dias.
 A sessão fica em `dados/telegram.session` e **dá acesso à sua conta**: não compartilhe. Para desconectar o Radar:
 `python scripts\telegram_grupos.py sair` (ou encerre a sessão em Telegram > Configurações > Dispositivos).
 
+### Vagas de outro programa (arquivo JSON)
+
+Qualquer programa que salve vagas em JSON pode mandar vagas para o Radar: ponha o arquivo em `dados/entrada/`. Na
+próxima coleta (ou no botão **Coletar agora**) as vagas entram como as outras (filtro, faixa, aviso no celular, sem
+repetir) e o arquivo vai para `dados/entrada/lidos/`. Um arquivo que não deu para ler vira `.json.erro` e fica lá.
+
+O arquivo pode ser uma lista de vagas ou um objeto com a lista em `"jobs"` ou `"vagas"`. Campos, em português ou
+inglês (só título e link são obrigatórios):
+
+| Campo | Também aceita |
+|---|---|
+| `titulo` | `title`, `position` |
+| `url` | `link`, `jobUrl` |
+| `empresa` | `company` |
+| `local` | `location` ("Remoto", "Florianópolis, SC (Híbrido)") |
+| `descricao` | `description` |
+| `data` | `listDate`, `date` ("2026-11-28" ou com hora) |
+
+Vagas do LinkedIn aparecem com a fonte `linkedin` e o link sem os parâmetros de rastreio. Vagas com id começando por
+`mock-` ficam de fora: são exemplos inventados que alguns raspadores devolvem quando o site bloqueia. Sem descrição, o
+Radar só tem o título para saber as tecnologias, então a faixa fica menos precisa.
+
 ### Ver o Radar fora de casa (túnel do Cloudflare)
 
 Com o Radar aberto, `cloudflared tunnel --url http://localhost:8080` cria um link `https://...trycloudflare.com` (muda
