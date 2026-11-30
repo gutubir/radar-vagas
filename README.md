@@ -27,6 +27,15 @@ buscou vagas hoje, busca sozinho.
   página separada (`cielo.inhire.app/tecnologia/vagas`) entra como `cielo/tecnologia`. Para achar mais empresas,
   pesquise no Google `site:inhire.app desenvolvedor`. Antes de buscar a descrição, o Radar descarta pelo título e
   local o que não serve (sênior, fora da região, atendimento, vendas...) e busca 4 empresas por vez.
+- **Greenhouse e Lever**: sistemas de vagas com página por empresa (`job-boards.greenhouse.io/stone`,
+  `jobs.lever.co/ciandt`). O Radar lê as empresas de `empresas-greenhouse.txt` e `empresas-lever.txt` (o código ou o
+  link da página, uma por linha; no Lever, o nome da empresa pode vir depois de um espaço) pela API pública de vagas.
+  Já vêm Stone, C6, BTG, XP, Inter, QuintoAndar, VTEX, CI&T, Neon e outras. Para achar mais, pesquise no Google
+  `site:job-boards.greenhouse.io desenvolvedor júnior` ou `site:jobs.lever.co desenvolvedor júnior`.
+- **Programathor**: site só de vagas de programação. Não tem API: o Radar lê a lista de vagas júnior e a página de
+  cada vaga nova, devagar (15 s entre pedidos), porque o site limita os acessos. Se ele pedir para esperar, o Radar
+  fica com o que já leu e o resto entra na coleta seguinte.
+- **Trampos.co**: API pública do site; só entram as vagas das áreas de TI e dados.
 - **GitHub**: issues abertas de backend-br/vagas, frontendbr/vagas, react-brasil/vagas e soujava/vagas-java.
   Sem token o GitHub permite 60 pedidos por hora (a coleta usa 4); com `GITHUB_TOKEN` no ambiente, mais.
 - **Google Vagas (LinkedIn, Indeed, Glassdoor...)** via JSearch: precisa de `JSEARCH_API_KEY=` no `.env`.

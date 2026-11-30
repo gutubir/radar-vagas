@@ -30,7 +30,7 @@ final class HttpJson {
     String get(URI uri, String site, Map<String, String> cabecalhos) throws IOException, InterruptedException {
         HttpRequest.Builder req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30))
                 .header("Accept", "application/json").header("User-Agent", USER_AGENT).GET();
-        cabecalhos.forEach(req::header);
+        cabecalhos.forEach(req::setHeader);
         HttpResponse<String> resp = http().send(req.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         if (resp.statusCode() != 200) {
             throw new IOException(site + " respondeu HTTP " + resp.statusCode());

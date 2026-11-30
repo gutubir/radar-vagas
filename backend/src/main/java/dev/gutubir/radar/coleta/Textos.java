@@ -36,6 +36,9 @@ public final class Textos {
             e.prepend("- ");
         }
         String texto = doc.wholeText().replace(' ', ' ');
-        return texto.replaceAll("[ \\t]+", " ").replaceAll(" *\\n *", "\n").replaceAll("\\n{3,}", "\n\n").strip();
+        return texto.replaceAll("[ \\t]+", " ").replaceAll(" *\\n *", "\n")
+                // o "- " do item fica antes da quebra que abre o bloco do item: junta com o texto dele
+                .replaceAll("(?m)^-\\n+", "- ")
+                .replaceAll("\\n{3,}", "\n\n").strip();
     }
 }
