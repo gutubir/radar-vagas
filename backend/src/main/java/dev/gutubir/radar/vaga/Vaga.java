@@ -79,7 +79,7 @@ public record Vaga(
         }
     }
 
-    static String jobIdGupy(String path) {
+    public static String jobIdGupy(String path) {
         if (path == null) {
             return null;
         }

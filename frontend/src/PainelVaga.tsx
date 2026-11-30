@@ -9,6 +9,7 @@ import {
   type Etapa,
   type Preparo,
   type Resposta,
+  type ResumoEntrevista,
   type Status,
   type Vaga,
 } from './api'
@@ -23,7 +24,7 @@ interface Props {
   onAbriuSite: () => void
 }
 
-const STATUS: Status[] = ['NOVA', 'PREPARADA', 'CANDIDATADO', 'TESTE', 'ENTREVISTA', 'PROPOSTA', 'RECUSADO', 'DESCARTADA']
+const STATUS: Status[] = ['NOVA', 'PREPARADA', 'CANDIDATADO', 'TESTE', 'ENTREVISTA', 'PROPOSTA', 'RECUSADO', 'DESCARTADA', 'ENCERRADA']
 
 const dataLonga = (iso: string) =>
   new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -38,6 +39,13 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou, onAbriuSite }
   const [gupy, setGupy] = useState<EscolhaGupy[]>([])
   const [salvo, setSalvo] = useState<string | null>(null)
   const [etapas, setEtapas] = useState<Etapa[]>([])
+  const [cola, setCola] = useState<ResumoEntrevista | null>(null)
+
+  useEffect(() => {
+    setCola(null)
+    if (vaga.status !== 'ENTREVISTA') return
+    api.entrevista(vaga.id).then(setCola).catch(() => {})
+  }, [vaga.id, vaga.status])
 
   useEffect(() => {
     api
@@ -103,7 +111,8 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou, onAbriuSite }
     }
   }
 
-  const tem = vaga.obrigatorias.filter((t) => !vaga.faltando.includes(t))
+  const estudando = vaga.estudando ?? []
+  const tem = vaga.obrigatorias.filter((t) => !vaga.faltando.includes(t) && !estudando.includes(t))
   const local =
     vaga.modelo === 'remoto' ? 'Remoto' : `${vaga.modelo === 'hibrido' ? 'Híbrido' : 'Presencial'} em ${vaga.cidade}`
 
@@ -186,12 +195,49 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou, onAbriuSite }
         </section>
       )}
 
+      {cola && (
+        <section className="cola">
+          <h3>Cola para a entrevista</h3>
+          {cola.citar.length > 0 && (
+            <>
+              <p className="nota">O que contar de você, com o que a vaga pede:</p>
+              <ul>
+                {cola.citar.map((c) => (
+                  <li key={c.nome}>
+                    <strong>{c.nome}</strong>
+                    {c.tecnologias.length > 0 && <> ({c.tecnologias.join(', ')})</>}
+                    {c.descricao && <>: {c.descricao}</>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {cola.revisar.length > 0 && (
+            <p>
+              <strong>Revisar antes:</strong> {cola.revisar.join(', ')}. Se perguntarem, diga com sinceridade o que já
+              estudou e como aprende.
+            </p>
+          )}
+          <p className="nota">Perguntas para levar:</p>
+          <ul>
+            {cola.perguntas.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="techs">
         <h3>O que a vaga pede</h3>
         <ul className="chips">
           {tem.map((t) => (
             <li key={t} className="chip tem">
               {t}
+            </li>
+          ))}
+          {estudando.map((t) => (
+            <li key={t} className="chip estudo" title="Você está estudando">
+              {t} (estudando)
             </li>
           ))}
           {vaga.faltando.map((t) => (

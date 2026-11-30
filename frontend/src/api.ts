@@ -8,6 +8,7 @@ export type Status =
   | 'PROPOSTA'
   | 'RECUSADO'
   | 'DESCARTADA'
+  | 'ENCERRADA'
 
 /** Já mandou o currículo: a vaga sai das listas de busca e vai para "Já me candidatei". */
 export const CANDIDATURA: Status[] = ['CANDIDATADO', 'TESTE', 'ENTREVISTA', 'PROPOSTA', 'RECUSADO']
@@ -45,7 +46,30 @@ export interface Vaga {
   tambemEm: OutroSite[]
   /** Quando entrou na etapa atual (null se mudou antes de o Radar guardar datas). */
   etapaDesde: string | null
+  /** Das obrigatórias, as que você marcou como "estudo" no perfil. */
+  estudando: string[]
 }
+
+/** Cola para a entrevista, montada com o perfil e a vaga. */
+export interface ResumoEntrevista {
+  pede: { nome: string; nivel: string }[]
+  diferenciais: string[]
+  citar: { nome: string; tecnologias: string[]; descricao: string }[]
+  revisar: string[]
+  perguntas: string[]
+}
+
+/** "Falta: Kubernetes", "Falta (estudando): C#" ou as duas juntas; vazio quando não falta nada. */
+export function textoFalta(v: Pick<Vaga, 'faltando' | 'estudando'>) {
+  const partes: string[] = []
+  if (v.faltando.length > 0) partes.push(`Falta: ${v.faltando.join(', ')}`)
+  const estudando = v.estudando ?? []
+  if (estudando.length > 0) partes.push(`${partes.length ? 'estudando' : 'Falta (estudando)'}: ${estudando.join(', ')}`)
+  return partes.join(' · ')
+}
+
+/** Descartada por você ou encerrada pela empresa: some das listas, a não ser que peça para ver. */
+export const foraDaBusca = (s: Status) => s === 'DESCARTADA' || s === 'ENCERRADA'
 
 /** Mensal, em R$. informado = a própria vaga diz; senão, estimativa de mercado pelo nível. */
 export interface Salario {
@@ -161,6 +185,7 @@ export const api = {
   preparar: (id: string) => pedir<Preparo>(`/api/vagas/${id}/preparar`, { method: 'POST' }),
   perguntar: (id: string, pergunta: string) =>
     pedir<Resposta>(`/api/vagas/${id}/perguntar`, { method: 'POST', body: JSON.stringify({ pergunta }) }),
+  entrevista: (id: string) => pedir<ResumoEntrevista>(`/api/vagas/${id}/entrevista`),
   status: (id: string, status: Status) =>
     pedir<Vaga>(`/api/vagas/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   relatorio: () => pedir<Relatorio>('/api/relatorio'),

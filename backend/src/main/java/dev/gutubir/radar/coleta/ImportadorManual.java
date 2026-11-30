@@ -35,8 +35,19 @@ public class ImportadorManual {
         }
         List<String> linhas = Arrays.stream(texto.strip().split("\\R")).map(String::strip).filter(l -> !l.isEmpty())
                 .toList();
-        String titulo = linhas.get(0);
-        String empresa = linhas.size() > 1 ? empresaDaLinha(linhas.get(1)) : "";
+        // posts de grupo começam com "🚀 VAGA" ou emojis: o título é a primeira linha que diz algo
+        String titulo = TelegramGruposFonte.titulo(texto);
+        if (titulo.isEmpty()) {
+            titulo = linhas.get(0);
+        }
+        // "Empresa: X" quando o texto diz; senão a linha logo depois do título (como LinkedIn e Indeed mostram)
+        String empresa = TelegramGruposFonte.empresa(texto);
+        if (empresa.isEmpty()) {
+            String t = titulo;
+            int i = java.util.stream.IntStream.range(0, linhas.size()).filter(k -> linhas.get(k).contains(t))
+                    .findFirst().orElse(0);
+            empresa = linhas.size() > i + 1 ? empresaDaLinha(linhas.get(i + 1)) : "";
+        }
         String urlFinal = temUrl ? url.strip() : "manual:" + Integer.toHexString(texto.strip().hashCode());
         return Vaga.nova(fonte, titulo, empresa, cidadeNoTexto(texto), "", modeloNoTexto(texto), urlFinal,
                 texto.strip(), publicadaNoTexto(texto, java.time.Instant.now()));

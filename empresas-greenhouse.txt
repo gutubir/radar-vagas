@@ -14,3 +14,8 @@ wildlifestudios
 xpinc
 blip
 rdstation
+
+# Encontradas em 30/11/2026 (respondem com vagas no Brasil)
+sumup SumUp
+brex Brex
+doordashinternational DoorDash

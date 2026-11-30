@@ -4,3 +4,8 @@ ciandt CI&T
 neon Neon
 swile Swile
 kavak Kavak
+
+# Encontradas em 30/11/2026 (respondem com vagas no Brasil)
+bv Banco BV
+xsolla Xsolla
+bluelightconsulting Bluelight

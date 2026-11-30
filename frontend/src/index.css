@@ -447,7 +447,8 @@ code {
   background: #e4ecff;
   color: #24407a;
 }
-.st-descartada .linha-titulo {
+.st-descartada .linha-titulo,
+.st-encerrada .linha-titulo {
   text-decoration: line-through;
   color: var(--tinta-suave);
 }
@@ -550,6 +551,10 @@ code {
 }
 .chip.falta {
   border: 1px dashed var(--parcial);
+  color: var(--parcial);
+}
+.chip.estudo {
+  border: 1px solid var(--parcial);
   color: var(--parcial);
 }
 
@@ -1047,4 +1052,17 @@ code {
 
 .email-rascunho .nota code {
   overflow-wrap: anywhere;
+}
+
+.selo-encerrada {
+  background: #eee;
+  color: var(--tinta-suave);
+}
+
+.cola ul {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.2rem;
+}
+.cola li {
+  margin-bottom: 0.3rem;
 }

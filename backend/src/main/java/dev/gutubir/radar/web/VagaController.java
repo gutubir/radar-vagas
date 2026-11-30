@@ -3,6 +3,10 @@ package dev.gutubir.radar.web;
 import dev.gutubir.radar.coleta.ColetaService;
 import dev.gutubir.radar.coleta.ImportadorManual;
 import dev.gutubir.radar.coleta.ResultadoColeta;
+import dev.gutubir.radar.coleta.VagasEncerradas;
+import dev.gutubir.radar.perfil.Perfil;
+import dev.gutubir.radar.preparar.ResumoEntrevista;
+import dev.gutubir.radar.vaga.Etapas;
 import dev.gutubir.radar.preparar.PreparoService;
 import dev.gutubir.radar.preparar.Resposta;
 import dev.gutubir.radar.preparar.SugestaoGupy;
@@ -44,7 +48,7 @@ public class VagaController {
 
     /** A vaga com a faixa salarial (informada ou estimada), calculada na hora: muda junto com as regras. */
     public record VagaComSalario(@JsonUnwrapped Vaga vaga, Salario salario, List<VagaRepository.OutroSite> tambemEm,
-            java.time.Instant etapaDesde) {}
+            java.time.Instant etapaDesde, List<String> estudando) {}
 
     private final VagaRepository repo;
     private final ColetaService coleta;
@@ -53,9 +57,14 @@ public class VagaController {
     private final EstimadorSalario salarios;
     private final SugestaoGupy gupy;
     private final PerfilService perfis;
+    private final Etapas etapas;
+    private final VagasEncerradas encerradas;
 
     public VagaController(VagaRepository repo, ColetaService coleta, ImportadorManual importador,
-            PreparoService preparo, EstimadorSalario salarios, SugestaoGupy gupy, PerfilService perfis) {
+            PreparoService preparo, EstimadorSalario salarios, SugestaoGupy gupy, PerfilService perfis, Etapas etapas,
+            VagasEncerradas encerradas) {
+        this.etapas = etapas;
+        this.encerradas = encerradas;
         this.salarios = salarios;
         this.gupy = gupy;
         this.perfis = perfis;
@@ -68,16 +77,27 @@ public class VagaController {
     @GetMapping("/vagas")
     public List<VagaComSalario> listar() {
         var sites = repo.outrosSites();
-        var etapas = repo.ultimaMudancaDeEtapa();
-        return repo.listar().stream().map(v -> ver(v, sites.get(v.id()), etapas.get(v.id()))).toList();
+        var desde = repo.ultimaMudancaDeEtapa();
+        Perfil perfil = perfilOuNull();
+        return repo.listar().stream().map(v -> ver(v, sites.get(v.id()), desde.get(v.id()), perfil)).toList();
     }
 
     private VagaComSalario ver(Vaga v) {
-        return ver(v, repo.outrosSites().get(v.id()), repo.ultimaMudancaDeEtapa().get(v.id()));
+        return ver(v, repo.outrosSites().get(v.id()), repo.ultimaMudancaDeEtapa().get(v.id()), perfilOuNull());
     }
 
-    private VagaComSalario ver(Vaga v, List<VagaRepository.OutroSite> sites, java.time.Instant etapaDesde) {
-        return new VagaComSalario(v, salarios.estimar(v), sites == null ? List.of() : sites, etapaDesde);
+    private VagaComSalario ver(Vaga v, List<VagaRepository.OutroSite> sites, java.time.Instant etapaDesde,
+            Perfil perfil) {
+        return new VagaComSalario(v, salarios.estimar(v), sites == null ? List.of() : sites, etapaDesde,
+                perfil == null ? List.of() : perfil.emEstudo(v.obrigatorias()));
+    }
+
+    private Perfil perfilOuNull() {
+        try {
+            return perfis.atual();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** A tela pergunta isto a cada meio minuto e recarrega a lista quando muda. */
@@ -111,16 +131,7 @@ public class VagaController {
     /** Vaga colada pelo Rafael: não passa pelo filtro (ele escolheu), mas é classificada. */
     @PostMapping("/vagas/importar")
     public VagaComSalario importar(@RequestBody ImportarPedido pedido) {
-        Vaga v = coleta.classificar(importador.importar(pedido.url(), pedido.texto()));
-        var igual = repo.buscar(v.id()).isPresent() ? java.util.Optional.<Vaga>empty() : repo.parecida(v);
-        if (igual.isPresent()) {
-            return ver(igual.get()); // a mesma vaga já veio de outro site
-        }
-        if (!repo.salvarSeNova(v)) {
-            Vaga existente = repo.buscar(v.id()).orElseThrow();
-            repo.atualizar(v.comStatus(existente.status()));
-        }
-        return ver(repo.buscar(v.id()).orElseThrow());
+        return ver(coleta.importar(importador.importar(pedido.url(), pedido.texto())));
     }
 
     @PostMapping("/vagas/{id}/preparar")
@@ -175,14 +186,19 @@ public class VagaController {
 
     @PatchMapping("/vagas/{id}")
     public VagaComSalario mudarStatus(@PathVariable String id, @RequestBody StatusPedido pedido) {
+        return ver(etapas.mudar(id, pedido.status()));
+    }
+
+    /** Cola para a entrevista: o que a vaga pede, o que contar de você, o que revisar e perguntas para levar. */
+    @GetMapping("/vagas/{id}/entrevista")
+    public ResumoEntrevista.Resumo entrevista(@PathVariable String id) {
         Vaga v = repo.buscar(id).orElseThrow(() -> new NoSuchElementException("Vaga não encontrada"));
-        if (pedido.status() == null) {
-            throw new IllegalArgumentException("Status inválido.");
-        }
-        if (v.status() != pedido.status()) {
-            repo.atualizar(v.comStatus(pedido.status()));
-            repo.registrarEtapa(id, pedido.status(), java.time.Instant.now());
-        }
-        return ver(repo.buscar(id).orElseThrow());
+        return ResumoEntrevista.montar(perfis.atual(), v);
+    }
+
+    /** Confere agora quais vagas saíram do ar (o Radar também faz isso sozinho depois de cada coleta). */
+    @PostMapping("/vagas/conferir-encerradas")
+    public Map<String, Integer> conferirEncerradas() {
+        return Map.of("encerradas", encerradas.conferir());
     }
 }

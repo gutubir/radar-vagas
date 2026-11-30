@@ -75,6 +75,21 @@ podem funcionar juntos:
 - **Discord**: no canal, Editar canal → Integrações → Webhooks → Novo webhook → Copiar URL, e coloque no `.env`
   como `DISCORD_WEBHOOK_URL=...`.
 
+No Telegram, cada vaga vem numa mensagem com botões: **✅ Candidatei**, **🗑 Descartar** e **📄 Currículo** (o bot
+manda o PDF feito para a vaga). Depois do clique aparece **↩️ Desfazer**. Outras coisas que o bot faz:
+
+- **Importar vaga**: encaminhe ao bot uma vaga de qualquer grupo, ou mande o link (com o texto copiado, se for do
+  LinkedIn ou Indeed). Ela entra no Radar já classificada e volta como cartão com os botões.
+- **`/link`**: responde com o endereço do túnel do Cloudflare que leva ao Radar (e liga um, se estiver desligado).
+  `/desligar_link` desliga o túnel que o bot ligou.
+- **Lembrete de retorno**: candidatura parada na mesma etapa há 7 dias ganha um aviso com botões para marcar Teste
+  técnico, Entrevista ou Recusado. Repete a cada semana, no máximo 3 vezes, ou até clicar em "Não lembrar mais".
+- **Cola da entrevista**: ao marcar Entrevista (no bot ou na tela), chega uma mensagem com o que a vaga pede e o
+  quanto você sabe de cada coisa, o que contar dos seus projetos, o que revisar e perguntas para levar. A mesma cola
+  aparece no painel da vaga.
+
+O bot só responde a você: o primeiro chat que falou com ele (ou `TELEGRAM_CHAT_ID` no `.env`).
+
 Para testar sem esperar a coleta (manda as 3 vagas boas mais recentes):
 
 ```powershell
@@ -92,7 +107,7 @@ em grupo e não marca nada como lido.
 1. `python -m pip install --user telethon`
 2. Em https://my.telegram.org entre com seu telefone, abra **API development tools** e crie um app (nome e descrição
    quaisquer). Copie o `api_id` e o `api_hash` para o `.env`: `TELEGRAM_API_ID=...` e `TELEGRAM_API_HASH=...`.
-3. Num terminal, na pasta do projeto: `python scripts	elegram_grupos.py login`. Ele pede o telefone e o código que
+3. Num terminal, na pasta do projeto: `python scripts\telegram_grupos.py login`. Ele pede o telefone e o código que
    chega no Telegram (e a senha de duas etapas, se você usa). Só precisa fazer uma vez.
 4. Os grupos e canais ficam em `grupos-telegram.txt` (o @nome ou um link t.me de qualquer mensagem do grupo).
 
@@ -100,12 +115,12 @@ Na coleta, as mensagens novas que parecem vaga viram vagas (uma lista "7 vagas d
 várias). Na primeira vez, lê só os últimos 7 dias.
 
 A sessão fica em `dados/telegram.session` e **dá acesso à sua conta**: não compartilhe. Para desconectar o Radar:
-`python scripts	elegram_grupos.py sair` (ou encerre a sessão em Telegram > Configurações > Dispositivos).
+`python scripts\telegram_grupos.py sair` (ou encerre a sessão em Telegram > Configurações > Dispositivos).
 
 ### Ver o Radar fora de casa (túnel do Cloudflare)
 
 Com o Radar aberto, `cloudflared tunnel --url http://localhost:8080` cria um link `https://...trycloudflare.com` (muda
-a cada vez). Quem chega por esse link precisa da senha `RADAR_SENHA` do `.env` (o usuário pode ser qualquer um); sem
+a cada vez; o comando `/link` do bot do Telegram mostra o atual ou liga um). Quem chega por esse link precisa da senha `RADAR_SENHA` do `.env` (o usuário pode ser qualquer um); sem
 ela configurada, o acesso de fora fica fechado. No próprio computador nada muda. Feche o túnel quando não precisar mais.
 
 ### No dia a dia
@@ -121,6 +136,10 @@ ela configurada, o acesso de fora fica fechado. No próprio computador nada muda
   apresentação (com as tecnologias da vaga que você tem e um projeto seu) e acha o e-mail na descrição da vaga.
   "Abrir no e-mail" abre seu programa de e-mail já preenchido; você anexa o PDF e envia. O Radar não envia nada.
 - **Tela atualizada sozinha**: a cada meio minuto o Radar confere se chegou vaga nova e recarrega a lista.
+- **Vagas encerradas**: depois de cada coleta, o Radar confere se as vagas em que você ainda não se candidatou
+  continuam publicadas (Gupy, InHire, Greenhouse, Lever, Trampos e GitHub dizem isso) e marca as que saíram do ar
+  como **Encerrada**. Elas somem da lista; "Mostrar descartadas e encerradas" traz de volta.
+- **"Falta (estudando)"**: nas vagas Quase lá por causa de uma linguagem que você está estudando, a linha mostra qual.
 
 ## O perfil é a fonte da verdade
 

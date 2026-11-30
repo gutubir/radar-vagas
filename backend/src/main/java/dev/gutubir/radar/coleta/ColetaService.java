@@ -101,6 +101,26 @@ public class ColetaService {
         return v.comClassificacao(req.obrigatorias(), req.desejaveis(), c.faixa(), c.faltando());
     }
 
+    /**
+     * Vaga trazida pelo Rafael (colada na tela ou mandada ao bot): não passa pelo filtro (ele escolheu), mas é
+     * classificada. Se a mesma vaga já veio de outro site, devolve a que já existe; se já existia, atualiza o texto
+     * e mantém a situação.
+     */
+    public Vaga importar(Vaga bruta) {
+        Vaga v = classificar(bruta);
+        if (repo.buscar(v.id()).isEmpty()) {
+            var igual = repo.parecida(v);
+            if (igual.isPresent()) {
+                return igual.get();
+            }
+        }
+        if (!repo.salvarSeNova(v)) {
+            Vaga existente = repo.buscar(v.id()).orElseThrow();
+            repo.atualizar(v.comStatus(existente.status()));
+        }
+        return repo.buscar(v.id()).orElseThrow();
+    }
+
     /** Depois de editar o perfil, as faixas mudam: recalcula tudo. */
     public int reclassificarTodas() {
         List<Vaga> todas = repo.listar();

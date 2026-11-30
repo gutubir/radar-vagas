@@ -3,6 +3,8 @@ import {
   api,
   emCandidatura,
   faixaEmReais,
+  foraDaBusca,
+  textoFalta,
   type Faixa,
   type LinkBusca,
   type PerfilInfo,
@@ -210,7 +212,7 @@ export default function App() {
     return vagas
       .filter((v) => {
         if (emCandidatura(v.status)) return false
-        if (!mostrarDescartadas && v.status === 'DESCARTADA') return false
+        if (!mostrarDescartadas && foraDaBusca(v.status)) return false
         if (!mostrarAntigas && antiga(v)) return false
         if (soHoje && !hojeSP(v.coletadaEm)) return false
         if (soNovas && !ehNova(v)) return false
@@ -226,7 +228,7 @@ export default function App() {
           : dataParaOrdem(b) - dataParaOrdem(a),
       )
   }, [vagas, busca, soHoje, soNovas, local, fonte, ordem, mostrarDescartadas, mostrarAntigas, ehNova])
-  const qtdAntigas = vagas.filter((v) => antiga(v) && v.status !== 'DESCARTADA').length
+  const qtdAntigas = vagas.filter((v) => antiga(v) && !foraDaBusca(v.status)).length
   const qtdNovas = vagas.filter((v) => ehNova(v) && !antiga(v)).length
 
   /** Quem já recebeu sua candidatura sai das faixas e fica nesta lista, a mais recente primeiro. */
@@ -234,7 +236,7 @@ export default function App() {
     .filter((v) => emCandidatura(v.status))
     .sort((a, b) => new Date(b.etapaDesde ?? 0).getTime() - new Date(a.etapaDesde ?? 0).getTime() || dataParaOrdem(b) - dataParaOrdem(a))
   const porFaixa = (f: Faixa) => visiveis.filter((v) => (v.faixa ?? 'PARCIAL') === f)
-  const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && v.status !== 'DESCARTADA').length
+  const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && !foraDaBusca(v.status)).length
   const vagaAtual = vagas.find((v) => v.id === selecionada) ?? null
   const vagaPergunta = vagas.find((v) => v.id === perguntarSobre && !emCandidatura(v.status)) ?? null
   const filtrando = local !== 'todos' || fonte !== '' || soNovas || soHoje || busca.trim() !== ''
@@ -268,7 +270,7 @@ export default function App() {
             {faixaEmReais(v.salario)}
             {v.salario.informado ? ' (informado na vaga)' : ` (estimativa ${v.salario.nivel.toLowerCase()})`}
           </span>
-          {v.faltando.length > 0 && <span className="linha-falta">Falta: {v.faltando.join(', ')}</span>}
+          {textoFalta(v) && <span className="linha-falta">{textoFalta(v)}</span>}
           {v.status !== 'NOVA' && (
             <span className={`selo selo-${v.status.toLowerCase()}`}>
               {rotuloStatus(v.status)}
@@ -408,7 +410,7 @@ export default function App() {
                   checked={mostrarDescartadas}
                   onChange={(e) => setMostrarDescartadas(e.target.checked)}
                 />{' '}
-                Mostrar descartadas
+                Mostrar descartadas e encerradas
               </label>
               {qtdAntigas > 0 && (
                 <label>
@@ -566,6 +568,7 @@ export function rotuloStatus(s: Vaga['status']) {
     PROPOSTA: 'Proposta',
     RECUSADO: 'Recusado',
     DESCARTADA: 'Descartada',
+    ENCERRADA: 'Encerrada',
   }[s]
 }
 

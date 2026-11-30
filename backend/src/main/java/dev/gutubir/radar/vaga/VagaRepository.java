@@ -23,6 +23,9 @@ public class VagaRepository {
     /** Mudança de etapa da candidatura, com a data. */
     public record Etapa(Status status, Instant quando) {}
 
+    /** Aviso mandado ao celular sobre uma candidatura: "retorno" (lembrete) ou "silenciar" (não lembrar mais). */
+    public record Lembrete(String tipo, Instant quando) {}
+
     private final JdbcClient jdbc;
 
     public VagaRepository(DataSource dataSource) {
@@ -59,6 +62,15 @@ public class VagaRepository {
         if (!colunas.contains("tambem_em")) {
             jdbc.sql("ALTER TABLE vaga ADD COLUMN tambem_em TEXT").update();
         }
+        if (!colunas.contains("conferida_em")) {
+            jdbc.sql("ALTER TABLE vaga ADD COLUMN conferida_em INTEGER").update();
+        }
+        jdbc.sql("""
+                CREATE TABLE IF NOT EXISTS lembrete (
+                  vaga_id TEXT NOT NULL,
+                  tipo TEXT NOT NULL,
+                  quando INTEGER NOT NULL
+                )""").update();
         juntarRepetidasAntigas();
     }
 
@@ -143,6 +155,39 @@ public class VagaRepository {
                 .query((rs, i) -> new Etapa(Status.valueOf(rs.getString("status")),
                         Instant.ofEpochMilli(rs.getLong("quando"))))
                 .list();
+    }
+
+    /** Desfaz a última mudança de etapa (botão "Desfazer" do Telegram): a linha do tempo fica como antes. */
+    public void apagarUltimaEtapa(String id) {
+        jdbc.sql("""
+                DELETE FROM etapa WHERE rowid = (SELECT rowid FROM etapa WHERE vaga_id=? ORDER BY quando DESC LIMIT 1)""")
+                .param(id).update();
+    }
+
+    public void registrarLembrete(String id, String tipo, Instant quando) {
+        jdbc.sql("INSERT INTO lembrete (vaga_id, tipo, quando) VALUES (?,?,?)")
+                .params(id, tipo, quando.toEpochMilli()).update();
+    }
+
+    public List<Lembrete> lembretes(String id) {
+        return jdbc.sql("SELECT tipo, quando FROM lembrete WHERE vaga_id=? ORDER BY quando").param(id)
+                .query((rs, i) -> new Lembrete(rs.getString("tipo"), Instant.ofEpochMilli(rs.getLong("quando"))))
+                .list();
+    }
+
+    /**
+     * Vagas ainda não candidatadas (Nova ou Preparada) não conferidas desde {@code antesDe}: as nunca conferidas
+     * primeiro, depois as conferidas há mais tempo.
+     */
+    public List<Vaga> paraConferir(Instant antesDe, int limite) {
+        return jdbc.sql("""
+                SELECT * FROM vaga WHERE status IN ('NOVA','PREPARADA') AND (conferida_em IS NULL OR conferida_em < ?)
+                ORDER BY COALESCE(conferida_em, 0), coletada_em LIMIT ?""")
+                .params(antesDe.toEpochMilli(), limite).query(this::mapear).list();
+    }
+
+    public void marcarConferida(String id, Instant quando) {
+        jdbc.sql("UPDATE vaga SET conferida_em=? WHERE id=?").params(quando.toEpochMilli(), id).update();
     }
 
     /** Quando cada vaga mudou de etapa pela última vez. */

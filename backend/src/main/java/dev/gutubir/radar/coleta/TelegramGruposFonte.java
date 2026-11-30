@@ -197,8 +197,14 @@ public class TelegramGruposFonte implements FonteVagas {
                 descricao, data);
     }
 
+    /** O nome depois de "Empresa:", ou vazio. */
+    public static String empresa(String texto) {
+        Matcher e = EMPRESA.matcher(texto);
+        return e.find() ? limpar(e.group(1)) : "";
+    }
+
     /** A primeira linha que diz algo: sem emojis, hashtags, markdown e links; nem só "VAGA" ou "Bom dia". */
-    static String titulo(String texto) {
+    public static String titulo(String texto) {
         for (String linha : texto.split("\\n")) {
             String l = limpar(LINK.matcher(linha).replaceAll(""));
             String n = Textos.normalizar(l).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();

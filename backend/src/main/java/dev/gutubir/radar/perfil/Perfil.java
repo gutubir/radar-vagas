@@ -82,6 +82,11 @@ public record Perfil(
         return usada ? Optional.of(Nivel.USA) : Optional.empty();
     }
 
+    /** Das tecnologias pedidas, as que você marcou como "estudo" (a vaga fica em Quase lá por causa delas). */
+    public List<String> emEstudo(List<String> tecnologias) {
+        return tecnologias.stream().filter(t -> nivelDe(t).orElse(null) == Nivel.ESTUDO).toList();
+    }
+
     /** Todas as tecnologias que o perfil conhece (habilidades + projetos + experiências). */
     public java.util.Set<String> todasTecnologias() {
         var set = new java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
