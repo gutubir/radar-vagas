@@ -44,6 +44,40 @@ class PreparoTest {
         assertThat(cv.usouIa()).isFalse();
     }
 
+    Perfil comEstudos() {
+        var hab = new java.util.LinkedHashMap<>(perfil.habilidades());
+        hab.put("C#", dev.gutubir.radar.perfil.Nivel.ESTUDO);
+        hab.put("Go", dev.gutubir.radar.perfil.Nivel.ESTUDO);
+        return new Perfil(perfil.contato(), perfil.resumo(), perfil.formacao(), perfil.experiencias(), perfil.projetos(),
+                hab, perfil.idiomas(), perfil.complementares(), perfil.respostas(), perfil.gupy());
+    }
+
+    @Test
+    void emEstudoSoEntraNoCurriculoQuandoAVagaPede() {
+        Vaga vagaCsharp = Vaga.nova("gupy", "Desenvolvedor .NET Júnior", "ACME", "", "", "remoto",
+                "https://acme.gupy.io/job/2", "Requisitos: C#, SQL", null)
+                .comClassificacao(List.of("C#", "SQL"), List.of(), null, List.of());
+        var montador = new MontadorCurriculo(semIa, checagem);
+
+        List<String> paraCsharp = montador.montar(comEstudos(), vagaCsharp).habilidades().stream()
+                .map(CurriculoAdaptado.Habilidade::nome).toList();
+        assertThat(paraCsharp).contains("C#", "Java").doesNotContain("Go");
+
+        List<String> paraJava = montador.montar(comEstudos(), vagaJava).habilidades().stream()
+                .map(CurriculoAdaptado.Habilidade::nome).toList();
+        assertThat(paraJava).contains("Java", "Python").doesNotContain("C#", "Go");
+    }
+
+    @Test
+    void iaNaoPodeCitarOQueEstaEmEstudoSeAVagaNaoPede() {
+        ClienteClaude falsa = ClienteClaude.fixo("""
+                {"resumo": "Dev Java, estudando Go.", "experiencias": {}, "projetos": {}}
+                """);
+        CurriculoAdaptado cv = new MontadorCurriculo(falsa, checagem).montar(comEstudos(), vagaJava);
+        assertThat(cv.resumo()).doesNotContain("Go");
+        assertThat(cv.avisos()).anyMatch(a -> a.contains("Go"));
+    }
+
     @Test
     void textoDaIaComTecnologiaInventadaEhDescartado() {
         ClienteClaude falsa = ClienteClaude.fixo("""

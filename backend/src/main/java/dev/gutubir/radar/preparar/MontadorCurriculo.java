@@ -53,9 +53,11 @@ public class MontadorCurriculo {
         this.checagem = checagem;
     }
 
-    public CurriculoAdaptado montar(Perfil perfil, Vaga vaga) {
+    public CurriculoAdaptado montar(Perfil perfilCompleto, Vaga vaga) {
         Set<String> obrig = minusculas(vaga.obrigatorias());
         Set<String> desej = minusculas(vaga.desejaveis());
+        // daqui para baixo (lista de habilidades, pedido à IA e checagem) só vale o perfil desta vaga
+        Perfil perfil = paraVaga(perfilCompleto, obrig, desej);
 
         List<CurriculoAdaptado.Habilidade> habilidades = perfil.habilidades().entrySet().stream()
                 .map(e -> new CurriculoAdaptado.Habilidade(e.getKey(), e.getValue()))
@@ -117,6 +119,21 @@ public class MontadorCurriculo {
         }
         return new CurriculoAdaptado(perfil.contato(), resumo, habilidades, experiencias, projetosFinal,
                 perfil.formacao(), perfil.idiomas(), perfil.complementares(), avisos, usouIa);
+    }
+
+    /**
+     * O que está "em estudo" só entra no currículo quando a vaga pede: assim o currículo não vira uma lista de tudo
+     * que você começou a estudar, e a IA nem fica sabendo dessas tecnologias nas outras vagas.
+     */
+    static Perfil paraVaga(Perfil p, Set<String> obrig, Set<String> desej) {
+        java.util.Map<String, Nivel> habilidades = new java.util.LinkedHashMap<>();
+        p.habilidades().forEach((nome, nivel) -> {
+            if (nivel != Nivel.ESTUDO || peso(nome, obrig, desej) < 2) {
+                habilidades.put(nome, nivel);
+            }
+        });
+        return new Perfil(p.contato(), p.resumo(), p.formacao(), p.experiencias(), p.projetos(), habilidades,
+                p.idiomas(), p.complementares(), p.respostas(), p.gupy());
     }
 
     private boolean aprovado(String texto, String onde, Perfil perfil, List<String> avisos) {
