@@ -76,6 +76,13 @@ class ArquivosFonteTest {
     }
 
     @Test
+    void aceitaArquivoComBomGravadoPeloPowerShell() throws Exception {
+        Files.writeString(entrada().resolve("ps.json"),
+                "﻿{\"jobs\": [{\"title\": \"Dev Jr\", \"company\": \"C\", \"link\": \"https://c.com/1\"}]}");
+        assertThat(new ArquivosFonte(home.toString()).buscar()).hasSize(1);
+    }
+
+    @Test
     void arquivoQuebradoFicaNaPastaComAvisoEOsOutrosEntram() throws Exception {
         Files.writeString(entrada().resolve("a-quebrado.json"), "{ isto não é json");
         Files.writeString(entrada().resolve("b-bom.json"),

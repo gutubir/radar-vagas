@@ -71,7 +71,8 @@ public class ArquivosFonte implements FonteVagas {
         for (Path arq : arquivos()) {
             List<Vaga> doArquivo;
             try {
-                doArquivo = vagas(JSON.readTree(Files.readString(arq)));
+                // o PowerShell 5 (Out-File -Encoding utf8) grava a marca BOM no início, que o leitor de JSON recusa
+                doArquivo = vagas(JSON.readTree(Files.readString(arq).replaceFirst("^﻿", "")));
             } catch (Exception e) {
                 log.warn("Arquivo de vagas {} não deu para ler: {}", arq.getFileName(), e.getMessage());
                 Files.move(arq, arq.resolveSibling(arq.getFileName() + ".erro"), StandardCopyOption.REPLACE_EXISTING);
