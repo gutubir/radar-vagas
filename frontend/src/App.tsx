@@ -16,7 +16,7 @@ import { RelatorioSemana } from './RelatorioSemana'
 import { ColarVaga } from './ColarVaga'
 
 type Aba = 'vagas' | 'relatorio'
-type Local = 'todos' | 'remoto' | 'floripa'
+type Local = 'todos' | 'remoto' | 'floripa' | 'gringas'
 type Ordem = 'data' | 'salario'
 
 const FAIXAS: { faixa: Faixa; titulo: string; dica: string }[] = [
@@ -25,7 +25,7 @@ const FAIXAS: { faixa: Faixa; titulo: string; dica: string }[] = [
   { faixa: 'FORA', titulo: 'Fora do seu perfil', dica: 'Servem para o relatório da semana.' },
 ]
 
-const ROTULO_MODELO = { remoto: 'Remoto', hibrido: 'Híbrido', presencial: 'Presencial' }
+const ROTULO_MODELO = { remoto: 'Remoto', hibrido: 'Híbrido', presencial: 'Presencial', exterior: 'Remoto no exterior' }
 
 /** De quanto em quanto tempo a tela confere se chegou vaga nova. */
 const INTERVALO_ATUALIZAR_MS = 30_000
@@ -216,6 +216,8 @@ export default function App() {
         if (!mostrarAntigas && antiga(v)) return false
         if (soHoje && !hojeSP(v.coletadaEm)) return false
         if (soNovas && !ehNova(v)) return false
+        // vagas gringas ficam só no atalho delas, fora da lista principal
+        if ((local === 'gringas') !== (v.modelo === 'exterior')) return false
         if (local === 'remoto' && v.modelo !== 'remoto') return false
         if (local === 'floripa' && !naGrandeFloripa(v)) return false
         if (fonte && v.fonte !== fonte && !v.tambemEm.some((o) => o.fonte === fonte)) return false
@@ -261,7 +263,9 @@ export default function App() {
           <span className="linha-meta">
             {v.empresa || 'Empresa não informada'}
             {' / '}
-            {v.modelo === 'remoto' ? 'Remoto' : `${ROTULO_MODELO[v.modelo]} em ${v.cidade || '?'}`}
+            {v.modelo === 'remoto' || v.modelo === 'exterior'
+              ? ROTULO_MODELO[v.modelo]
+              : `${ROTULO_MODELO[v.modelo]} em ${v.cidade || '?'}`}
             {' / '}
             {[v.fonte, ...v.tambemEm.map((o) => o.fonte)].filter((f, i, a) => a.indexOf(f) === i).join(', ')}
           </span>
@@ -371,6 +375,7 @@ export default function App() {
                     ['todos', 'Todas'],
                     ['remoto', 'Só remoto'],
                     ['floripa', 'Só Grande Floripa'],
+                    ['gringas', '🌎 Gringas'],
                   ] as [Local, string][]
                 ).map(([valor, rotulo]) => (
                   <button

@@ -105,10 +105,33 @@ public class NotificacaoCelular {
 
     /** Um título com a contagem e depois uma mensagem por vaga, cada uma com seus botões. */
     private void telegram(List<Vaga> vagas, boolean teste) throws Exception {
-        telegram.mensagem(cabecalho(vagas, teste), null);
-        for (Vaga v : vagas.subList(0, Math.min(MAXIMO, vagas.size()))) {
-            telegram.mensagem(cartoes.texto(v), Cartoes.botoes(v, null));
+        List<Vaga> daqui = vagas.stream().filter(v -> !gringa(v)).toList();
+        List<Vaga> gringas = vagas.stream().filter(NotificacaoCelular::gringa).toList();
+        if (!daqui.isEmpty()) {
+            telegram.mensagem(cabecalho(daqui, teste), null);
+            for (Vaga v : daqui.subList(0, Math.min(MAXIMO, daqui.size()))) {
+                telegram.mensagem(cartoes.texto(v), Cartoes.botoes(v, null));
+            }
         }
+        if (!gringas.isEmpty()) {
+            telegram.mensagem(cabecalhoGringas(gringas, teste), null);
+            for (Vaga v : gringas.subList(0, Math.min(MAXIMO, gringas.size()))) {
+                telegram.mensagem(cartoes.texto(v), Cartoes.botoes(v, null));
+            }
+        }
+    }
+
+    static boolean gringa(Vaga v) {
+        return "exterior".equals(v.modelo());
+    }
+
+    /** As vagas gringas vêm num bloco à parte, depois das daqui. */
+    static String cabecalhoGringas(List<Vaga> gringas, boolean teste) {
+        String resto = gringas.size() > MAXIMO ? "\nAqui vão as " + MAXIMO + " melhores; as outras "
+                + (gringas.size() - MAXIMO) + " estão no Radar, na aba Gringas." : "";
+        String qtd = gringas.size() == 1 ? "1 vaga gringa nova" : gringas.size() + " vagas gringas novas";
+        return (teste ? "🧪 <b>Teste do Radar de Vagas</b>\n" : "") + "🌎 <b>" + qtd + "</b> (remotas de fora, "
+                + "abertas a quem mora no Brasil; quase sempre em inglês)" + resto;
     }
 
     static String cabecalho(List<Vaga> vagas, boolean teste) {

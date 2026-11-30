@@ -18,9 +18,10 @@ public class FiltroVagas {
 
     private static final Pattern NIVEL_ACIMA = Pattern.compile(
             "\\b(pleno|senior|sr|lead|lider|tech lead|especialista|coordenador|coordenadora|gerente|principal"
-                    + "|staff|arquiteto|arquiteta|architect|head)\\b|\\b(ii|iii|iv)\\s*$|\\s(ii|iii|iv)\\b");
+                    + "|staff|arquiteto|arquiteta|architect|head|director|manager|mid level|mid senior)\\b|\\b(ii|iii|iv)\\s*$|\\s(ii|iii|iv)\\b");
     private static final Pattern NIVEL_JUNIOR = Pattern.compile(
-            "\\b(junior|jr|estagio|estagiario|estagiaria|trainee|aprendiz|jovem aprendiz|iniciante|entry level)\\b");
+            "\\b(junior|jr|estagio|estagiario|estagiaria|trainee|aprendiz|jovem aprendiz|iniciante|entry level|intern"
+                    + "|internship|early career|new grad|graduate|associate)\\b");
     private static final Pattern EXIGE_MORAR = Pattern.compile(
             "\\b(residir|morar|residente|residencia|resida|more)\\s+(em|na|no|nas|nos|proximo|proxima|perto)\\s+"
                     + "([^.;,:!?\\n]{1,40})");
@@ -43,7 +44,32 @@ public class FiltroVagas {
             "\\b(desenvolvedor\\w*|desenvolvedora\\w*|desenvolvimento de (software|sistemas|aplicacoes)|programacao)\\b");
 
     public boolean aceita(Vaga v) {
-        return recente(v) && areaDev(v) && nivelOk(v) && localOk(v) && !emIngles(v);
+        return recente(v) && areaDev(v) && nivelOk(v) && (gringa(v) || (localOk(v) && !emIngles(v)));
+    }
+
+    /** O texto diz que aceita quem está no Brasil (ou em qualquer lugar). */
+    private static final Pattern ABERTA_AO_BRASIL = Pattern.compile("\\b(brazil|brasil|latam|latin america"
+            + "|america latina|south america|anywhere in the world|work from anywhere|worldwide)\\b");
+    /** Remota, mas só para quem pode trabalhar num país específico. */
+    private static final Pattern SO_UM_PAIS = Pattern.compile("\\b(authorized|authorization|eligible|legally able|right)"
+            + " to work in (the )?(us|u s|usa|united states|uk|united kingdom|canada|eu|europe|european union)\\b"
+            + "|\\b(us|usa|u s|uk|eu|canada) only\\b|\\bmust (be based|reside|live) in (the )?(us|usa|united states"
+            + "|uk|united kingdom|canada|europe)\\b");
+
+    /**
+     * Vaga gringa: remota de outro país, aberta a quem mora no Brasil. Fica numa aba própria e pode estar em inglês.
+     * Pelo local ("Remote - LATAM") ou, para remota sem país, pela descrição em inglês que fala do Brasil/LATAM.
+     */
+    public boolean gringa(Vaga v) {
+        String modelo = v.modelo() == null ? "" : v.modelo();
+        String desc = Textos.normalizar(v.descricao()).replace('.', ' ');
+        if (SO_UM_PAIS.matcher(desc).find()) {
+            return false;
+        }
+        if (modelo.equals("exterior")) {
+            return true;
+        }
+        return modelo.equals("remoto") && emIngles(v) && ABERTA_AO_BRASIL.matcher(desc).find();
     }
 
     /** Sites com busca solta (Remotar) devolvem vagas de RH, marketing, design: só fica o que é desenvolvimento. */
@@ -75,7 +101,8 @@ public class FiltroVagas {
      * descartar, e o Radar nem precisa buscar o detalhe.
      */
     public boolean descartaPeloAnuncio(Vaga semDescricao) {
-        if (!localOk(semDescricao) || acimaDeJunior(semDescricao.titulo())) {
+        boolean exterior = "exterior".equals(semDescricao.modelo());
+        if ((!localOk(semDescricao) && !exterior) || acimaDeJunior(semDescricao.titulo())) {
             return true;
         }
         // Título claramente de outra área ("Analista de Atendimento Jr."): a descrição não muda nada.
@@ -111,7 +138,7 @@ public class FiltroVagas {
         // Título sem nível: só passa se a descrição falar em júnior/estágio e não pedir anos de experiência.
         String desc = Textos.normalizar(v.descricao());
         boolean pedeJunior = NIVEL_JUNIOR.matcher(desc).find();
-        boolean pedeMuitosAnos = Pattern.compile("\\b([3-9]|1[0-9])\\+?\\s*anos").matcher(desc).find();
+        boolean pedeMuitosAnos = Pattern.compile("\\b([3-9]|1[0-9])\\+?\\s*(anos|years)").matcher(desc).find();
         return pedeJunior && !pedeMuitosAnos;
     }
 

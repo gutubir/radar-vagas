@@ -65,11 +65,12 @@ public class LeverFonte implements FonteVagas {
             String url = GreenhouseFonte.texto(j, "hostedUrl");
             JsonNode cat = j.path("categories");
             String lugar = GreenhouseFonte.texto(cat, "location");
-            if (titulo.isEmpty() || url.isEmpty() || !doBrasil(GreenhouseFonte.texto(j, "country"), lugar)) {
+            LocalEscrito local = LocalEscrito.de(lugar);
+            boolean gringa = local.modelo().equals("exterior"); // "Remote - LATAM": aba de vagas gringas
+            if (titulo.isEmpty() || url.isEmpty() || !(gringa || doBrasil(GreenhouseFonte.texto(j, "country"), lugar))) {
                 continue;
             }
-            LocalEscrito local = LocalEscrito.de(lugar);
-            String modelo = switch (GreenhouseFonte.texto(j, "workplaceType")) {
+            String modelo = gringa ? "exterior" : switch (GreenhouseFonte.texto(j, "workplaceType")) {
                 case "remote" -> "remoto";
                 case "hybrid" -> "hibrido";
                 case "onsite" -> "presencial";

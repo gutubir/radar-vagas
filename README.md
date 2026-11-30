@@ -137,6 +137,14 @@ inglês (só título e link são obrigatórios):
 | `descricao` | `description` |
 | `data` | `listDate`, `date` ("2026-11-28" ou com hora) |
 
+### Vagas gringas
+
+Vaga remota de outro país que aceita quem mora no Brasil fica no atalho **🌎 Gringas**, fora da lista principal, e
+chega no Telegram num bloco à parte. Entra quando o local diz LATAM, Américas, "anywhere" ou "worldwide", ou quando a
+vaga remota em inglês fala em Brasil/LATAM na descrição. Fica de fora a que exige autorização para trabalhar nos EUA,
+Canadá, Reino Unido ou Europa ("must be authorized to work in the US", "US only"), e a presencial no exterior. Nível em
+inglês também conta (junior, intern, early career, new grad, associate; manager e director não).
+
 Vagas do LinkedIn aparecem com a fonte `linkedin` e o link sem os parâmetros de rastreio. Vagas com id começando por
 `mock-` ficam de fora: são exemplos inventados que alguns raspadores devolvem quando o site bloqueia. Sem descrição, o
 Radar só tem o título para saber as tecnologias, então a faixa fica menos precisa.

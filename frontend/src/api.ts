@@ -31,7 +31,7 @@ export interface Vaga {
   empresa: string
   cidade: string
   uf: string
-  modelo: 'remoto' | 'hibrido' | 'presencial'
+  modelo: 'remoto' | 'hibrido' | 'presencial' | 'exterior'
   url: string
   descricao: string
   publicadaEm: string | null

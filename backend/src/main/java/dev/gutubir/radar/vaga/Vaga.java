@@ -8,7 +8,8 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Uma vaga coletada. {@code modelo} é "remoto", "hibrido" ou "presencial".
+ * Uma vaga coletada. {@code modelo} é "remoto", "hibrido", "presencial" ou "exterior" (remota de fora, aberta a
+ * quem mora no Brasil: a "vaga gringa").
  * Listas nunca são null.
  */
 public record Vaga(
@@ -103,6 +104,11 @@ public record Vaga(
 
     public Vaga comClassificacao(List<String> obrigatorias, List<String> desejaveis, Faixa faixa, List<String> faltando) {
         return new Vaga(id, fonte, titulo, empresa, cidade, uf, modelo, url, descricao, publicadaEm, coletadaEm,
+                obrigatorias, desejaveis, faixa, faltando, status);
+    }
+
+    public Vaga comModelo(String novo) {
+        return new Vaga(id, fonte, titulo, empresa, cidade, uf, novo, url, descricao, publicadaEm, coletadaEm,
                 obrigatorias, desejaveis, faixa, faltando, status);
     }
 

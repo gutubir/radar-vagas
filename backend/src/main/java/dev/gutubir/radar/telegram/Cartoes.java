@@ -88,6 +88,7 @@ public class Cartoes {
         String cidade = v.cidade() == null || v.cidade().isBlank() ? "" : " em " + v.cidade();
         partes.add(switch (v.modelo() == null ? "" : v.modelo()) {
             case "remoto" -> "Remoto";
+            case "exterior" -> "🌎 Remoto no exterior (vaga gringa)";
             case "hibrido" -> "Híbrido" + cidade;
             default -> "Presencial" + cidade;
         });

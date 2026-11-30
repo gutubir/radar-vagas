@@ -114,7 +114,11 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou, onAbriuSite }
   const estudando = vaga.estudando ?? []
   const tem = vaga.obrigatorias.filter((t) => !vaga.faltando.includes(t) && !estudando.includes(t))
   const local =
-    vaga.modelo === 'remoto' ? 'Remoto' : `${vaga.modelo === 'hibrido' ? 'Híbrido' : 'Presencial'} em ${vaga.cidade}`
+    vaga.modelo === 'remoto'
+      ? 'Remoto'
+      : vaga.modelo === 'exterior'
+        ? 'Remoto no exterior (vaga gringa, quase sempre em inglês)'
+        : `${vaga.modelo === 'hibrido' ? 'Híbrido' : 'Presencial'} em ${vaga.cidade}`
 
   return (
     <article className="painel">

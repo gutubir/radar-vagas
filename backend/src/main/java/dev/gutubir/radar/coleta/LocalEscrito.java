@@ -12,15 +12,21 @@ record LocalEscrito(String modelo, String cidade, String uf) {
     private static final Pattern HIBRIDO = Pattern.compile("\\b(hibrid\\w*|hybrid)\\b");
     /** Remoto, mas de outro país: o filtro não deve tratar como remoto no Brasil. */
     private static final Pattern OUTRO_PAIS = Pattern.compile("\\b(us|usa|united states|canada|mexico|colombia"
-            + "|argentina|chile|peru|uruguay|uruguai|portugal|spain|espanha|europe|europa|emea|uk|united kingdom"
-            + "|germany|india|apac)\\b");
+            + "|argentina|chile|peru|uruguay|uruguai|portugal|spain|espanha|europe|europa|uk|united kingdom"
+            + "|germany|india|apac|north america|emea)\\b");
     private static final Pattern SO_PAIS = Pattern.compile("^(brasil|brazil|br)$");
+    /** Região que inclui o Brasil: vaga remota de fora que aceita quem mora aqui ("vaga gringa"). */
+    static final Pattern REGIAO_ABERTA = Pattern.compile("\\b(latam|latin america|america latina|americas"
+            + "|south america|america do sul|anywhere|worldwide|global)\\b");
 
     static LocalEscrito de(String texto) {
         String original = texto == null ? "" : texto.strip();
         String n = Textos.normalizar(original);
         if (SO_PAIS.matcher(n).matches()) {
             return new LocalEscrito("remoto", "", "");
+        }
+        if (REGIAO_ABERTA.matcher(n).find()) {
+            return new LocalEscrito("exterior", "", "");
         }
         if (REMOTO.matcher(n).find()) {
             return OUTRO_PAIS.matcher(n).find() ? new LocalEscrito("presencial", original, "")

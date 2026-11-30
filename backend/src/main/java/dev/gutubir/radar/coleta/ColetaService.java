@@ -72,7 +72,7 @@ public class ColetaService {
                         continue;
                     }
                     aceitas++;
-                    Vaga classificada = classificar(v);
+                    Vaga classificada = classificar(filtro.gringa(v) ? v.comModelo("exterior") : v);
                     if (repo.salvarSeNova(classificada)) {
                         novas++;
                         vagasNovas.add(classificada);
