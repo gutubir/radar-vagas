@@ -47,6 +47,16 @@ projetos:
     links:
       - https://github.com/fulana/estoque
 
+
+# O núcleo: entra em todo currículo (as outras habilidades só quando combinam com a vaga). Nomes iguais aos de
+# "habilidades:".
+principais:
+  - Java
+  - Spring Boot
+  - SQL
+  - REST
+  - Git
+
 habilidades:
   Java: usa
   Spring Boot: usa

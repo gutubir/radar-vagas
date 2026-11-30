@@ -17,5 +17,19 @@ public record CurriculoAdaptado(
         List<String> avisos,
         boolean usouIa) {
 
-    public record Habilidade(String nome, Nivel nivel) {}
+    /**
+     * Um item de "Habilidades técnicas". {@code grupo} é o tipo (LINGUAGEM, BACKEND...: veja SelecaoHabilidades) e
+     * {@code pedida} diz se a vaga pede essa tecnologia.
+     */
+    public record Habilidade(String nome, Nivel nivel, String grupo, boolean pedida) {
+
+        /** Título do grupo no currículo ("Linguagens", "Banco de dados"...). */
+        public String tituloGrupo() {
+            try {
+                return SelecaoHabilidades.Tipo.valueOf(grupo).titulo;
+            } catch (IllegalArgumentException | NullPointerException e) {
+                return "Outras";
+            }
+        }
+    }
 }

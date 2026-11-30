@@ -38,7 +38,7 @@ class PreparoTest {
 
         List<String> nomes = cv.habilidades().stream().map(CurriculoAdaptado.Habilidade::nome).toList();
         assertThat(nomes.indexOf("Java")).isLessThan(nomes.indexOf("Python"));
-        assertThat(nomes.indexOf("Spring Boot")).isLessThan(nomes.indexOf("Python"));
+        assertThat(nomes).contains("Spring Boot").doesNotContain("GLPI");
         assertThat(cv.projetos().get(0).nome()).isEqualTo("Controle de Estoque");
         assertThat(cv.avisos()).isEmpty();
         assertThat(cv.usouIa()).isFalse();

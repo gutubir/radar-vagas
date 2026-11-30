@@ -34,6 +34,7 @@ public class RenderizadorPdf {
             .item { margin-bottom: 5pt; }
             .rotulo { color: #4f63d8; font-weight: bold; font-style: italic; }
             .resumo { margin: 0; }
+            .habilidades { margin: 0 0 1pt 0; }
             .links { font-size: 9pt; color: #333; }
             """;
 
@@ -79,13 +80,18 @@ public class RenderizadorPdf {
             h.append("<div class=\"cargo\">").append(esc(f.curso())).append("</div>");
         }
 
-        h.append("<h2>Habilidades técnicas</h2><p class=\"resumo\">");
-        List<String> skills = new ArrayList<>();
+        h.append("<h2>Habilidades técnicas</h2>");
+        // uma linha por tipo: "Linguagens: Java, Python · ..."
+        java.util.Map<String, List<String>> grupos = new java.util.LinkedHashMap<>();
         for (CurriculoAdaptado.Habilidade s : cv.habilidades()) {
             String r = MontadorCurriculo.rotuloNivel(s.nivel());
-            skills.add(esc(s.nome()) + (r.isEmpty() ? "" : " (" + r + ")"));
+            grupos.computeIfAbsent(s.tituloGrupo(), k -> new ArrayList<>())
+                    .add(esc(s.nome()) + (r.isEmpty() ? "" : " (" + r + ")"));
         }
-        h.append(String.join(" · ", skills)).append("</p>");
+        for (var g : grupos.entrySet()) {
+            h.append("<p class=\"habilidades\"><b>").append(esc(g.getKey())).append(":</b> ")
+                    .append(String.join(", ", g.getValue())).append("</p>");
+        }
 
         h.append("<h2>Projetos</h2>");
         for (Perfil.Projeto p : cv.projetos()) {

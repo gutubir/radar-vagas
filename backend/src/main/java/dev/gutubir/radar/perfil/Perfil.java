@@ -16,7 +16,8 @@ public record Perfil(
         List<String> idiomas,
         List<String> complementares,
         Respostas respostas,
-        List<String> gupy) {
+        List<String> gupy,
+        List<String> principais) {
 
     public Perfil {
         formacao = formacao == null ? List.of() : List.copyOf(formacao);
@@ -27,6 +28,15 @@ public record Perfil(
         complementares = complementares == null ? List.of() : List.copyOf(complementares);
         respostas = respostas == null ? new Respostas(null, null, null, null, null) : respostas;
         gupy = gupy == null ? List.of() : List.copyOf(gupy);
+        principais = principais == null ? List.of() : List.copyOf(principais);
+    }
+
+    /** Sem a lista "principais" (o núcleo que vai em todo currículo). */
+    public Perfil(Contato contato, String resumo, List<Formacao> formacao, List<Experiencia> experiencias,
+            List<Projeto> projetos, Map<String, Nivel> habilidades, List<String> idiomas, List<String> complementares,
+            Respostas respostas, List<String> gupy) {
+        this(contato, resumo, formacao, experiencias, projetos, habilidades, idiomas, complementares, respostas, gupy,
+                null);
     }
 
     public record Contato(String nome, String cidade, String telefone, String email, String github, String linkedin) {}

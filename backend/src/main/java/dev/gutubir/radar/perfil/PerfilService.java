@@ -93,7 +93,7 @@ public class PerfilService {
                 .toList();
         desconhecidos = List.copyOf(fora);
         return new Perfil(p.contato(), p.resumo(), p.formacao(), experiencias, projetos, habilidades, p.idiomas(),
-                p.complementares(), p.respostas(), p.gupy());
+                p.complementares(), p.respostas(), p.gupy(), p.principais().stream().map(t -> nome(t, fora)).toList());
     }
 
     private String nome(String original, TreeSet<String> fora) {

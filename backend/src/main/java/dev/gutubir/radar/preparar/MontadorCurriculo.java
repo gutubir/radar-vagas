@@ -59,12 +59,7 @@ public class MontadorCurriculo {
         // daqui para baixo (lista de habilidades, pedido à IA e checagem) só vale o perfil desta vaga
         Perfil perfil = paraVaga(perfilCompleto, obrig, desej);
 
-        List<CurriculoAdaptado.Habilidade> habilidades = perfil.habilidades().entrySet().stream()
-                .map(e -> new CurriculoAdaptado.Habilidade(e.getKey(), e.getValue()))
-                .sorted(Comparator.<CurriculoAdaptado.Habilidade>comparingInt(h -> peso(h.nome(), obrig, desej))
-                        .thenComparing(CurriculoAdaptado.Habilidade::nivel)
-                        .thenComparing(CurriculoAdaptado.Habilidade::nome))
-                .toList();
+        List<CurriculoAdaptado.Habilidade> habilidades = SelecaoHabilidades.escolher(perfil, vaga);
 
         List<Perfil.Projeto> projetos = perfil.projetos().stream()
                 .sorted(Comparator.comparingInt((Perfil.Projeto p) -> -relevancia(p.tecnologias(), obrig, desej)))
@@ -133,7 +128,7 @@ public class MontadorCurriculo {
             }
         });
         return new Perfil(p.contato(), p.resumo(), p.formacao(), p.experiencias(), p.projetos(), habilidades,
-                p.idiomas(), p.complementares(), p.respostas(), p.gupy());
+                p.idiomas(), p.complementares(), p.respostas(), p.gupy(), p.principais());
     }
 
     private boolean aprovado(String texto, String onde, Perfil perfil, List<String> avisos) {
