@@ -130,6 +130,20 @@ public class TelegramGruposFonte implements FonteVagas {
         String linkMensagem = m.path("link").asString("");
         String grupo = m.path("nomeGrupo").asString(m.path("grupo").asString(""));
 
+        // "🔹 1. Cargo / Empresa: / link" em sequência: a mensagem inteira já parece vaga, então cada item entra
+        List<String> itens = itensNumerados(texto);
+        if (itens.size() >= 2) {
+            List<Vaga> out = new ArrayList<>();
+            for (String item : itens) {
+                Vaga v = vaga(item, linksDe(item), data, linkMensagem, grupo);
+                if (v != null) {
+                    out.add(v);
+                }
+            }
+            if (!out.isEmpty()) {
+                return out;
+            }
+        }
         List<String> blocos = blocosComLink(texto);
         if (blocos.size() >= 2) {
             List<Vaga> out = new ArrayList<>();
@@ -157,6 +171,37 @@ public class TelegramGruposFonte implements FonteVagas {
             }
         }
         return out;
+    }
+
+    /** Linha que abre um item de lista: "🔹 1. Cargo", "2) Cargo", "• 3. Cargo". */
+    private static final Pattern INICIO_ITEM = Pattern.compile(
+            "^[\\s\\p{So}\\x{FE0F}•▪►*\\-]*\\d{1,2}[.)]\\s+\\S.*$");
+    private static final Pattern NUMERO_ITEM = Pattern.compile("^\\d{1,2}[.)]\\s+");
+
+    /**
+     * Itens de uma lista numerada sem linha em branco entre eles ("VAGAS DE TECNOLOGIA | NÍVEL JÚNIOR"), cada um
+     * com o próprio link de vaga. O cabeçalho antes do primeiro item fica de fora.
+     */
+    static List<String> itensNumerados(String texto) {
+        List<String> itens = new ArrayList<>();
+        StringBuilder atual = null;
+        for (String linha : texto.split("\\n")) {
+            if (INICIO_ITEM.matcher(linha).matches()) {
+                if (atual != null) {
+                    itens.add(atual.toString().strip());
+                }
+                atual = new StringBuilder();
+            }
+            if (atual != null) {
+                atual.append(linha).append('\n');
+            }
+        }
+        if (atual != null) {
+            itens.add(atual.toString().strip());
+        }
+        return itens.stream()
+                .filter(i -> linksDe(i).stream().anyMatch(l -> !l.matches(TELEGRAM)) && !titulo(i).isEmpty())
+                .toList();
     }
 
     private static List<String> linksDe(String texto) {
@@ -206,7 +251,7 @@ public class TelegramGruposFonte implements FonteVagas {
     /** A primeira linha que diz algo: sem emojis, hashtags, markdown e links; nem só "VAGA" ou "Bom dia". */
     public static String titulo(String texto) {
         for (String linha : texto.split("\\n")) {
-            String l = limpar(LINK.matcher(linha).replaceAll(""));
+            String l = NUMERO_ITEM.matcher(limpar(LINK.matcher(linha).replaceAll(""))).replaceFirst("");
             String n = Textos.normalizar(l).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
             if (n.length() >= 6 && !TITULO_GENERICO.matcher(n).matches()) {
                 return l.length() > 150 ? l.substring(0, 149) + "…" : l;

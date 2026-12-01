@@ -45,7 +45,8 @@ public record Vaga(
 
     private static final java.util.regex.Pattern GUPY_JOB_B64 = java.util.regex.Pattern.compile("/job/([A-Za-z0-9+/=_-]+)");
     private static final java.util.regex.Pattern GUPY_JOBS_NUM = java.util.regex.Pattern.compile("/jobs/(\\d+)");
-    private static final java.util.regex.Pattern JOB_ID = java.util.regex.Pattern.compile("\"jobId\"\\s*:\\s*(\\d+)");
+    private static final java.util.regex.Pattern INDEED_JK = java.util.regex.Pattern.compile("(?:^|&)v?jk=([A-Za-z0-9]+)");
+    private static final java.util.regex.Pattern JOB_ID =java.util.regex.Pattern.compile("\"jobId\"\\s*:\\s*(\\d+)");
 
     /**
      * Hash curto do URL sem query string nem fragmento: o mesmo anúncio vira o mesmo id.
@@ -59,6 +60,11 @@ public record Vaga(
             URI u = URI.create(url.trim());
             String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
             base = host + u.getPath();
+            // no Indeed o caminho é sempre /viewjob: a vaga é o ?jk=
+            var jk = INDEED_JK.matcher(u.getRawQuery() == null ? "" : u.getRawQuery());
+            if (host.contains("indeed.") && jk.find()) {
+                base += "?jk=" + jk.group(1);
+            }
             if (host.endsWith("gupy.io")) {
                 String jobId = jobIdGupy(u.getPath());
                 if (jobId != null) {

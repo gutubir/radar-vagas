@@ -87,6 +87,43 @@ class TelegramGruposFonteTest {
     }
 
     @Test
+    void listaNumeradaSemLinhaEmBrancoViraUmaVagaPorItem() throws Exception {
+        List<Vaga> v = vagas("""
+                🚀 VAGAS DE TECNOLOGIA | NÍVEL JÚNIOR 💻
+                📢 Está procurando uma nova oportunidade na área de tecnologia?
+                📅 Divulgação: 30/11/2026
+                ━━━━━━━━━━━━━━
+                🔹 1. Desenvolvedor Backend Java Júnior
+                🏢 Empresa: Acme
+                🌎 Local: Brasil
+                💻 Modalidade: Remoto
+                🔗 Inscrição:
+                https://acme.gupy.io/jobs/111
+                🔹 2. Analista de Desenvolvimento de Software I
+                🏢 Empresa: Beta Sistemas
+                📍 Local: São José, SC
+                💻 Modalidade: Híbrido
+                🔗 Inscrição:
+                https://beta.com/vagas/222
+                🔹 3. Talentos em Tecnologia
+                🏢 Empresa: Gama
+                ⚠️ Link individual não informado
+                🔗 Página de carreiras:
+                https://portal.gupy.io/
+                """);
+        assertThat(v).extracting(Vaga::titulo).containsExactly("Desenvolvedor Backend Java Júnior",
+                "Analista de Desenvolvimento de Software I", "Talentos em Tecnologia");
+        assertThat(v).extracting(Vaga::empresa).containsExactly("Acme", "Beta Sistemas", "Gama");
+        assertThat(v).extracting(Vaga::url).containsExactly("https://acme.gupy.io/jobs/111",
+                "https://beta.com/vagas/222", "https://portal.gupy.io/");
+        assertThat(v.get(0).modelo()).isEqualTo("remoto");
+        assertThat(v.get(1).modelo()).isEqualTo("hibrido");
+        assertThat(v.get(1).cidade()).isEqualTo("São José");
+        // cada vaga leva só o próprio trecho, não o das outras nem o cabeçalho do post
+        assertThat(v.get(0).descricao()).contains("Acme").doesNotContain("Beta Sistemas", "NÍVEL JÚNIOR");
+    }
+
+    @Test
     void conversaQueNaoEVagaNaoEntra() throws Exception {
         assertThat(vagas("Bom dia, pessoal! Alguém indica um curso de inglês?")).isEmpty();
         assertThat(vagas("")).isEmpty();

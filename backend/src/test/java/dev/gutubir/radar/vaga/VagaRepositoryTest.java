@@ -123,4 +123,15 @@ class VagaRepositoryTest {
         // o Remotar também divulga vagas da Gupy: a mesma vaga não pode aparecer duas vezes
         assertThat(Vaga.idPara("remotar", daEmpresa)).isEqualTo(Vaga.idPara("gupy", daEmpresa));
     }
+
+    @Test
+    void vagasDoIndeedComCodigosDiferentesTemIdsDiferentes() {
+        // no Indeed o código da vaga fica no ?jk=: sem ele, todas viravam a mesma vaga
+        String a = Vaga.idPara("telegram", "https://br.indeed.com/viewjob?jk=dabd8b0ca874daa1");
+        String b = Vaga.idPara("telegram", "https://br.indeed.com/viewjob?jk=05ae4561917d9072");
+        assertThat(a).isNotEqualTo(b);
+        // o resto da query (origem do clique) não muda a vaga
+        assertThat(Vaga.idPara("telegram", "https://br.indeed.com/viewjob?from=share&jk=dabd8b0ca874daa1&utm=x"))
+                .isEqualTo(a);
+    }
 }
