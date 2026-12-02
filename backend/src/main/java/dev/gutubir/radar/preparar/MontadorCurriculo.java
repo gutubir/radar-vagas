@@ -7,7 +7,6 @@ import dev.gutubir.radar.perfil.Perfil;
 import dev.gutubir.radar.perfil.PerfilLoader;
 import dev.gutubir.radar.vaga.Vaga;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +29,8 @@ public class MontadorCurriculo {
 
     static final String SISTEMA = """
             Você ajuda um estudante de Ciência da Computação a adaptar o currículo para uma vaga de desenvolvedor \
-            júnior no Brasil. Escreva em português do Brasil, em estilo de currículo (frases curtas, sem "eu").
+            júnior no Brasil. Escreva em português do Brasil, em estilo de currículo, na primeira pessoa mas sem \
+            o pronome (frases curtas: "Desenvolvo projetos full stack", nunca "Desenvolve projetos" nem "Eu desenvolvo").
 
             Regras que não podem ser quebradas:
             - Use SOMENTE fatos do PERFIL. Não invente experiência, resultado, número, cliente nem tecnologia.
@@ -61,8 +61,7 @@ public class MontadorCurriculo {
 
         List<CurriculoAdaptado.Habilidade> habilidades = SelecaoHabilidades.escolher(perfil, vaga);
 
-        List<Perfil.Projeto> projetos = perfil.projetos().stream()
-                .sorted(Comparator.comparingInt((Perfil.Projeto p) -> -relevancia(p.tecnologias(), obrig, desej)))
+        List<Perfil.Projeto> projetos = ProjetoMaisProximo.ordenar(perfil.projetos(), vaga).stream()
                 .limit(MAX_PROJETOS).toList();
 
         String resumo = perfil.resumo();
@@ -177,15 +176,6 @@ public class MontadorCurriculo {
     private static int peso(String tech, Set<String> obrig, Set<String> desej) {
         String t = tech.toLowerCase(Locale.ROOT);
         return obrig.contains(t) ? 0 : desej.contains(t) ? 1 : 2;
-    }
-
-    private static int relevancia(List<String> techs, Set<String> obrig, Set<String> desej) {
-        int pontos = 0;
-        for (String t : techs) {
-            String x = t.toLowerCase(Locale.ROOT);
-            pontos += obrig.contains(x) ? 2 : desej.contains(x) ? 1 : 0;
-        }
-        return pontos;
     }
 
     static String rotuloNivel(Nivel n) {

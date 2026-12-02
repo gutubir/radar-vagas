@@ -61,6 +61,28 @@ class ArquivosFonteTest {
     }
 
     @Test
+    void leOArquivoDoJobSpyDoIndeed() throws Exception {
+        // pandas grava job_url e date_posted; campos que não existem no Indeed vêm null
+        Files.writeString(entrada().resolve("indeed.json"), """
+                [{"id": "in-4f99", "site": "indeed", "title": "Desenvolvedor Backend Java Júnior",
+                  "company": "FCamara", "location": "Florianópolis, SC, BR", "date_posted": "2026-12-01",
+                  "job_url": "https://br.indeed.com/viewjob?jk=4e69f254a676b746", "description": "Java e Spring Boot",
+                  "is_remote": false, "min_amount": null},
+                 {"id": "in-0001", "site": "indeed", "title": "Sem link", "job_url": null}]
+                """);
+
+        List<Vaga> v = new ArquivosFonte(home.toString()).buscar();
+
+        assertThat(v).singleElement().satisfies(vaga -> {
+            assertThat(vaga.fonte()).isEqualTo("indeed");
+            assertThat(vaga.url()).isEqualTo("https://br.indeed.com/viewjob?jk=4e69f254a676b746");
+            assertThat(vaga.empresa()).isEqualTo("FCamara");
+            assertThat(vaga.cidade()).isEqualTo("Florianópolis");
+            assertThat(vaga.publicadaEm()).isNotNull();
+        });
+    }
+
+    @Test
     void lePorNomesEmPortuguesNumaListaSimples() throws Exception {
         Files.writeString(entrada().resolve("outra.json"), """
                 [{"titulo": "Estágio Back-end", "empresa": "Beta", "local": "Remoto",

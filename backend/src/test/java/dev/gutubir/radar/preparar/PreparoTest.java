@@ -130,4 +130,53 @@ class PreparoTest {
                 .orElseThrow();
         assertThat(empresa.texto()).contains("ACME");
     }
+
+    @Test
+    void semIaOFaleSobreVoceEOProjetoSeguemAVaga() {
+        EscritorRespostas escritor = new EscritorRespostas(semIa, checagem, new EstimadorSalario());
+        Vaga vagaReact = Vaga.nova("gupy", "Desenvolvedor Front-end Júnior", "Beta", "", "", "remoto",
+                "https://beta.gupy.io/job/2", "Requisitos:\n- React\n- JavaScript\n- CSS", null)
+                .comClassificacao(List.of("React", "JavaScript", "CSS"), List.of(), null, List.of());
+
+        Resposta sobreJava = escritor.padrao(perfil, vagaJava).get(0);
+        Resposta sobreReact = escritor.padrao(perfil, vagaReact).get(0);
+
+        assertThat(sobreJava.texto()).startsWith(perfil.resumo().strip())
+                .contains("Para a vaga de Desenvolvedor Java Júnior").contains("Java");
+        assertThat(sobreReact.texto()).contains("Para a vaga de Desenvolvedor Front-end Júnior").contains("React");
+        assertThat(sobreJava.texto()).isNotEqualTo(sobreReact.texto());
+
+    }
+
+    @Test
+    void semIaOProjetoDeOrgulhoEOMaisProximoDaVaga() {
+        EscritorRespostas escritor = new EscritorRespostas(semIa, checagem, new EstimadorSalario());
+        Vaga vagaPython = Vaga.nova("gupy", "Desenvolvedor Python Júnior", "Beta", "", "", "remoto",
+                "https://beta.gupy.io/job/4", "Requisitos:\n- Python\n- FastAPI", null)
+                .comClassificacao(List.of("Python", "FastAPI"), List.of(), null, List.of());
+
+        String orgulhoJava = escritor.padrao(perfil, vagaJava).get(2).texto();
+        String orgulhoPython = escritor.padrao(perfil, vagaPython).get(2).texto();
+
+        assertThat(orgulhoJava).contains("Controle de Estoque");
+        assertThat(orgulhoPython).contains("Helpdesk Recorder");
+    }
+
+    @Test
+    void oQueEstaEmEstudoNaoViraExperienciaNasRespostas() {
+        Vaga vagaCsharp = Vaga.nova("gupy", "Desenvolvedor C# Júnior", "Beta", "", "", "remoto",
+                "https://beta.gupy.io/job/3", "Requisitos:\n- C#\n- SQL", null)
+                .comClassificacao(List.of("C#", "SQL"), List.of(), null, List.of());
+
+        List<Resposta> rs = new EscritorRespostas(semIa, checagem, new EstimadorSalario()).padrao(perfil, vagaCsharp);
+
+        // o título da vaga pode citar C#, mas ele não "já trabalha" com isso
+        assertThat(rs.get(0).texto()).contains("já trabalho com SQL,").doesNotContain("com C#");
+        assertThat(rs.get(1).texto()).contains("A vaga pede SQL,").doesNotContain("C#, SQL");
+    }
+
+    @Test
+    void aIaEscreveOCurriculoNaPrimeiraPessoa() {
+        assertThat(MontadorCurriculo.SISTEMA).contains("primeira pessoa").doesNotContain("sem \"eu\"");
+    }
 }
