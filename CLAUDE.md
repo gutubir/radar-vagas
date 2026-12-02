@@ -25,13 +25,13 @@ uso; `docs/design.md` e `docs/plano.md` contam como o projeto foi planejado.
 
 ## Onde fica cada coisa
 - `backend/.../coleta/`: as fontes (`FonteVagas`: `nome()`, `ativa()`, `buscar()`), uma por site (Gupy, Remotar,
-  Greenhouse, Lever, InHire, Programathor, Trampos, GitHub, JSearch/Google Vagas, Telegram, arquivos JSON).
+  Greenhouse, Lever, InHire, Enlizt, Programathor, Trampos, GitHub, JSearch/Google Vagas, Telegram, arquivos JSON).
   `ColetaService` roda filtro → classificação → `salvarSeNova` → aviso. `FiltroVagas` decide nível, área, local e
   "vaga gringa" (modelo `exterior`). `LocalEscrito` interpreta locais escritos à mão.
 - `backend/.../vaga/`: `Vaga` (o id sai do link: mesmo anúncio, mesmo id) e `VagaRepository` (também junta a mesma
   vaga vinda de sites diferentes por empresa + título).
 - `match/`, `salario/`, `preparar/` (currículo e respostas), `telegram/` (bot com botões), `web/` (API REST).
-- Empresas acompanhadas: `empresas-greenhouse.txt`, `empresas-lever.txt`, `empresas-inhire.txt` (uma por linha,
+- Empresas acompanhadas: `empresas-greenhouse.txt`, `empresas-lever.txt`, `empresas-inhire.txt`, `empresas-enlizt.txt` (uma por linha,
   `slug Nome`). Grupos do Telegram: `grupos-telegram.txt`.
 - `dados/entrada/`: arquivos JSON de vagas de outro programa; depois de lidos vão para `dados/entrada/lidos/`.
 
