@@ -2,6 +2,7 @@ package dev.gutubir.radar.relatorio;
 
 import dev.gutubir.radar.perfil.Perfil;
 import dev.gutubir.radar.vaga.Faixa;
+import dev.gutubir.radar.vaga.Trilha;
 import dev.gutubir.radar.vaga.Vaga;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -56,6 +57,12 @@ public final class RelatorioSemanal {
     private RelatorioSemanal() {}
 
     public static Relatorio gerar(LocalDate segunda, List<Vaga> todas, Perfil perfil) {
+        return gerar(segunda, todas, perfil, Trilha.DEV);
+    }
+
+    /** Cada trilha tem o seu relatório: o ranking de tecnologias de DevOps não se mistura com o de desenvolvimento. */
+    public static Relatorio gerar(LocalDate segunda, List<Vaga> todasAsVagas, Perfil perfil, Trilha trilha) {
+        List<Vaga> todas = todasAsVagas.stream().filter(v -> Trilha.de(v) == trilha).toList();
         List<Vaga> daSemana = daSemana(todas, segunda);
 
         Map<String, Integer> contagem = new HashMap<>();

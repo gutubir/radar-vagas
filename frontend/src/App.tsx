@@ -9,6 +9,7 @@ import {
   type LinkBusca,
   type PerfilInfo,
   type ResultadoColeta,
+  type Trilha,
   type Vaga,
 } from './api'
 import { PainelVaga } from './PainelVaga'
@@ -90,6 +91,23 @@ function IdadeVaga({ publicadaEm, coletadaEm }: { publicadaEm: string | null; co
   )
 }
 
+/** Vaga aberta que vale uma candidatura: combina ou está quase lá, sem situação e sem ser velha. */
+function paraAplicarVaga(v: Vaga) {
+  return (
+    (v.faixa === 'COMBINA' || v.faixa === 'PARCIAL') &&
+    v.modelo !== 'exterior' &&
+    !emCandidatura(v.status) &&
+    !foraDaBusca(v.status) &&
+    !antiga(v)
+  )
+}
+
+const CHAVE_TRILHA = 'radar.trilha'
+const TRILHAS: { trilha: Trilha; titulo: string }[] = [
+  { trilha: 'dev', titulo: 'Desenvolvimento, QA e dados' },
+  { trilha: 'devops', titulo: 'DevOps e Infra' },
+]
+
 /** Lê a visita anterior e já marca esta como a última, uma vez por carregamento da página. */
 function lerVisitaAnterior(): number | null {
   const antes = Number(localStorage.getItem(CHAVE_VISITA)) || null
@@ -99,7 +117,10 @@ function lerVisitaAnterior(): number | null {
 
 export default function App() {
   const [aba, setAba] = useState<Aba>('vagas')
-  const [vagas, setVagas] = useState<Vaga[]>([])
+  const [todas, setTodas] = useState<Vaga[]>([])
+  const [trilha, setTrilha] = useState<Trilha>(() => (localStorage.getItem(CHAVE_TRILHA) === 'devops' ? 'devops' : 'dev'))
+  /** As trilhas nunca se misturam: a tela só trabalha com as vagas da trilha aberta. */
+  const vagas = useMemo(() => todas.filter((v) => (v.trilha ?? 'dev') === trilha), [todas, trilha])
   const [selecionada, setSelecionada] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
   const [soHoje, setSoHoje] = useState(false)
@@ -129,7 +150,7 @@ export default function App() {
 
   const recarregar = useCallback(async () => {
     try {
-      setVagas(await api.vagas())
+      setTodas(await api.vagas())
       setErro(null)
     } catch (e) {
       setErro(`Não consegui falar com o Radar: ${(e as Error).message}. Ele está rodando?`)
@@ -241,15 +262,8 @@ export default function App() {
     .sort((a, b) => new Date(b.etapaDesde ?? 0).getTime() - new Date(a.etapaDesde ?? 0).getTime() || dataParaOrdem(b) - dataParaOrdem(a))
   const porFaixa = (f: Faixa) => visiveis.filter((v) => (v.faixa ?? 'PARCIAL') === f)
   const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && !foraDaBusca(v.status)).length
-  /** Vagas abertas que valem uma candidatura: combinam ou estão quase lá, ainda sem situação, nem velhas. */
-  const paraAplicar = vagas.filter(
-    (v) =>
-      (v.faixa === 'COMBINA' || v.faixa === 'PARCIAL') &&
-      v.modelo !== 'exterior' &&
-      !emCandidatura(v.status) &&
-      !foraDaBusca(v.status) &&
-      !antiga(v),
-  ).length
+  const paraAplicar = vagas.filter(paraAplicarVaga).length
+  const aplicarPorTrilha = (t: Trilha) => todas.filter((v) => (v.trilha ?? 'dev') === t && paraAplicarVaga(v)).length
   const vagaAtual = vagas.find((v) => v.id === selecionada) ?? null
   const vagaPergunta = vagas.find((v) => v.id === perguntarSobre && !emCandidatura(v.status)) ?? null
   const filtrando = local !== 'todos' || fonte !== '' || soNovas || soHoje || busca.trim() !== ''
@@ -308,7 +322,13 @@ export default function App() {
   }
 
   function aoMudarVaga(v: Vaga) {
-    setVagas((todas) => todas.map((x) => (x.id === v.id ? v : x)))
+    setTodas((lista) => lista.map((x) => (x.id === v.id ? v : x)))
+  }
+
+  function mudarTrilha(t: Trilha) {
+    setTrilha(t)
+    localStorage.setItem(CHAVE_TRILHA, t)
+    setSelecionada(null)
   }
 
   /** Um clique na lista (ou no painel): a vaga vai para "Já me candidatei". Dá para desfazer por alguns segundos. */
@@ -387,14 +407,34 @@ export default function App() {
       {aba === 'vagas' ? (
         <main className="mesa">
           <section className="coluna-lista">
+            <div className="trilhas" role="group" aria-label="Trilha de vagas">
+              {TRILHAS.map(({ trilha: t, titulo }) => (
+                <button
+                  key={t}
+                  className={`trilha ${trilha === t ? 'ligada' : ''}`}
+                  aria-pressed={trilha === t}
+                  onClick={() => mudarTrilha(t)}
+                >
+                  {titulo} <span className="contagem">{aplicarPorTrilha(t)}</span>
+                </button>
+              ))}
+            </div>
             <div className="abertura">
               <h1>
-                {combinamHoje === 0
+                {trilha === 'devops'
+                  ? 'Trilha DevOps e Infra'
+                  : combinamHoje === 0
                   ? 'Nenhuma vaga nova combinando hoje.'
                   : combinamHoje === 1
                     ? 'Uma vaga nova combina com você hoje.'
                     : `${combinamHoje} vagas novas combinam com você hoje.`}
               </h1>
+              {trilha === 'devops' && (
+                <p className="nota trilha-nota">
+                  Vagas júnior de DevOps, cloud e infraestrutura. Ficam separadas das de desenvolvimento e não geram
+                  aviso no celular.
+                </p>
+              )}
               {qtdNovas > 0 && (
                 <p className="novidades">
                   <span className="selo-nova">{qtdNovas}</span>
@@ -548,7 +588,7 @@ export default function App() {
                 use “Colar vaga”.
               </p>
               <ul>
-                {links.map((l) => (
+                {links.filter((l) => (l.trilha ?? 'dev') === trilha).map((l) => (
                   <li key={l.url}>
                     <a href={l.url} target="_blank" rel="noreferrer">
                       {l.rotulo}
@@ -579,7 +619,7 @@ export default function App() {
           </aside>
         </main>
       ) : (
-        <RelatorioSemana />
+        <RelatorioSemana trilha={trilha} />
       )}
 
       {vagaPergunta && (

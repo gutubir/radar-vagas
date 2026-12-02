@@ -4,6 +4,7 @@ import dev.gutubir.radar.Segredos;
 import dev.gutubir.radar.telegram.Cartoes;
 import dev.gutubir.radar.telegram.TelegramApi;
 import dev.gutubir.radar.vaga.Faixa;
+import dev.gutubir.radar.vaga.Trilha;
 import dev.gutubir.radar.vaga.Vaga;
 import java.io.IOException;
 import java.net.URI;
@@ -56,9 +57,10 @@ public class NotificacaoCelular {
         this.http = http;
     }
 
-    /** Combina primeiro, depois quase lá; as de fora não avisam. */
+    /** Combina primeiro, depois quase lá; as de fora não avisam. Vaga da trilha DevOps/Infra fica só na tela. */
     public static List<Vaga> escolher(List<Vaga> novas) {
-        return novas.stream().filter(v -> v.faixa() == Faixa.COMBINA || v.faixa() == Faixa.PARCIAL)
+        return novas.stream().filter(v -> Trilha.de(v) == Trilha.DEV)
+                .filter(v -> v.faixa() == Faixa.COMBINA || v.faixa() == Faixa.PARCIAL)
                 .sorted(Comparator.comparing(v -> v.faixa() == Faixa.COMBINA ? 0 : 1)).toList();
     }
 

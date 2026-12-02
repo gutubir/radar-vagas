@@ -51,6 +51,13 @@ class NotificacaoCelularTest {
     }
 
     @Test
+    void vagaDaTrilhaDevopsNuncaEntraNoAvisoDoCelular() {
+        var dev = vaga("Dev Java Jr", Faixa.COMBINA, List.of());
+        var devops = vaga("DevOps Júnior", Faixa.COMBINA, List.of());
+        assertThat(NotificacaoCelular.escolher(List.of(devops, dev))).containsExactly(dev);
+    }
+
+    @Test
     void telegramMandaUmTituloEDepoisCadaVagaComSeusBotoes(@TempDir Path home) throws IOException {
         Files.writeString(home.resolve(".env"), "TELEGRAM_BOT_TOKEN=123:abc\nTELEGRAM_CHAT_ID=55\n");
         List<Pedido> pedidos = new ArrayList<>();

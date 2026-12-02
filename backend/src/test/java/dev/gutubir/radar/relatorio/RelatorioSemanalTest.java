@@ -6,6 +6,7 @@ import dev.gutubir.radar.perfil.Nivel;
 import dev.gutubir.radar.perfil.Perfil;
 import dev.gutubir.radar.vaga.Faixa;
 import dev.gutubir.radar.vaga.Status;
+import dev.gutubir.radar.vaga.Trilha;
 import dev.gutubir.radar.vaga.Vaga;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -43,6 +44,24 @@ class RelatorioSemanalTest {
         assertThat(r.topFaltando()).noneMatch(c -> c.tecnologia().equals("C#")); // em estudo não é "falta"
         assertThat(r.sugestoesProjeto()).containsKeys("Go", "AWS", "Kafka");
         assertThat(r.porFaixa()).containsEntry("FORA", 2L).containsEntry("COMBINA", 1L);
+    }
+
+    @Test
+    void relatorioFicaSeparadoPorTrilha() {
+        List<Vaga> todas = new java.util.ArrayList<>(vagas);
+        todas.add(new Vaga("d1", "gupy", "DevOps Júnior", "E", "", "", "remoto", "https://x/d1", "", null,
+                Instant.parse("2026-11-24T10:00:00Z"), List.of("AWS", "Docker"), List.of(), Faixa.PARCIAL,
+                List.of("AWS"), Status.NOVA));
+
+        Relatorio dev = RelatorioSemanal.gerar(LocalDate.parse("2026-11-23"), todas, perfil);
+        Relatorio devops = RelatorioSemanal.gerar(LocalDate.parse("2026-11-23"), todas, perfil,
+                Trilha.DEVOPS);
+
+        assertThat(dev.totalVagas()).isEqualTo(4);
+        assertThat(devops.totalVagas()).isEqualTo(1);
+        assertThat(devops.ranking()).extracting(ContagemTech::tecnologia).containsExactlyInAnyOrder("AWS", "Docker");
+        // o perfil de teste não tem AWS nem Docker, e nenhuma tecnologia de dev (Java, Go...) entra aqui
+        assertThat(devops.topFaltando()).extracting(ContagemTech::tecnologia).containsExactlyInAnyOrder("AWS", "Docker");
     }
 
     @Test
