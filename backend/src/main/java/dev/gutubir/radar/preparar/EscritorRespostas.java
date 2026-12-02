@@ -2,6 +2,7 @@ package dev.gutubir.radar.preparar;
 
 import dev.gutubir.radar.ia.ClienteClaude;
 import dev.gutubir.radar.ia.IaException;
+import dev.gutubir.radar.perfil.Nivel;
 import dev.gutubir.radar.perfil.Perfil;
 import dev.gutubir.radar.perfil.PerfilLoader;
 import dev.gutubir.radar.salario.EstimadorSalario;
@@ -143,13 +144,12 @@ public class EscritorRespostas {
     private static List<Resposta> modelos(Perfil perfil, Vaga vaga, List<String> perguntas) {
         Perfil.Respostas r = perfil.respostas();
         String empresa = vaga.empresa() == null || vaga.empresa().isBlank() ? "[COMPLETAR: empresa]" : vaga.empresa();
+        // só o que ele já usa ou sabe o básico: o que está "em estudo" não vira experiência na resposta
         List<String> emComum = vaga.obrigatorias().stream()
-                .filter(t -> perfil.nivelDe(t).isPresent()).toList();
-        Perfil.Projeto projeto = perfil.projetos().stream()
-                .max((a, b) -> Integer.compare(sobreposicao(a, vaga), sobreposicao(b, vaga)))
-                .orElse(null);
+                .filter(t -> perfil.nivelDe(t).filter(n -> n != Nivel.ESTUDO).isPresent()).toList();
+        Perfil.Projeto projeto = ProjetoMaisProximo.melhor(perfil.projetos(), vaga).orElse(null);
 
-        String sobre = perfil.resumo() == null ? "[COMPLETAR: apresentação]" : perfil.resumo();
+        String sobre = sobreVoce(perfil, vaga, emComum, projeto);
         String porque = "Me interessei pela vaga de " + vaga.titulo() + " na " + empresa + " porque "
                 + "[COMPLETAR: o que te atrai nesta empresa]."
                 + (emComum.isEmpty() ? "" : " A vaga pede " + String.join(", ", emComum)
@@ -168,10 +168,30 @@ public class EscritorRespostas {
         return out;
     }
 
-    private static int sobreposicao(Perfil.Projeto p, Vaga v) {
-        var alvo = new java.util.HashSet<String>();
-        v.obrigatorias().forEach(t -> alvo.add(t.toLowerCase(Locale.ROOT)));
-        return (int) p.tecnologias().stream().filter(t -> alvo.contains(t.toLowerCase(Locale.ROOT))).count();
+    /**
+     * O resumo do perfil, mais uma frase ligando o que a vaga pede ao que ele já usa e ao projeto mais próximo.
+     * Só entram tecnologias que ele usa de verdade; sem nenhuma em comum, fica só o resumo.
+     */
+    private static String sobreVoce(Perfil perfil, Vaga vaga, List<String> emComum, Perfil.Projeto projeto) {
+        if (perfil.resumo() == null || perfil.resumo().isBlank()) {
+            return "[COMPLETAR: apresentação]";
+        }
+        List<String> usa = emComum.stream().filter(t -> perfil.nivelDe(t).orElse(null) == Nivel.USA).toList();
+        if (usa.isEmpty() || vaga.titulo() == null || vaga.titulo().isBlank()) {
+            return perfil.resumo().strip();
+        }
+        String ligacao = "Para a vaga de " + vaga.titulo().strip() + ", já trabalho com " + listar(usa);
+        if (projeto != null) {
+            ligacao += ", por exemplo no projeto " + projeto.nome();
+        }
+        return perfil.resumo().strip() + " " + ligacao + ".";
+    }
+
+    private static String listar(List<String> itens) {
+        if (itens.size() == 1) {
+            return itens.get(0);
+        }
+        return String.join(", ", itens.subList(0, itens.size() - 1)) + " e " + itens.get(itens.size() - 1);
     }
 
     private static String minuscula(String s) {

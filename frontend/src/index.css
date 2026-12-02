@@ -1066,3 +1066,88 @@ code {
 .cola li {
   margin-bottom: 0.3rem;
 }
+
+/* Marcar "candidatei" com um clique */
+.item-linha {
+  position: relative;
+}
+.item-linha .linha {
+  padding-right: 3.4rem;
+}
+.marcar-candidatei {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.8rem;
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid var(--linha);
+  background: var(--folha);
+  color: var(--tinta-suave);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 1;
+}
+.marcar-candidatei:hover,
+.marcar-candidatei:focus-visible {
+  background: var(--combina-claro);
+  border-color: var(--combina);
+  color: var(--combina);
+}
+
+.btn.candidatei {
+  background: var(--combina-claro);
+  color: var(--combina);
+  border-color: var(--combina);
+}
+.btn.candidatei:hover {
+  background: var(--combina);
+  color: #fff;
+}
+
+.aviso-desfazer {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: min(520px, calc(100vw - 2rem));
+  background: var(--tinta);
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.7rem 1rem;
+  box-shadow: 0 8px 24px rgba(22, 34, 58, 0.25);
+  z-index: 20;
+}
+.aviso-desfazer .link {
+  color: var(--radar);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Resumo compacto das buscas: a origem de cada vaga só aparece sob demanda */
+.fontes {
+  display: block;
+}
+.fontes-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin: 0;
+}
+.fontes-resumo .link {
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+.fontes-detalhe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+}

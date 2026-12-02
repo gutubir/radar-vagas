@@ -135,6 +135,11 @@ export function PainelVaga({ vaga, iaDisponivel, contato, onMudou, onAbriuSite }
           <a className="btn secundario" href={vaga.url.startsWith('http') ? vaga.url : undefined} target="_blank" rel="noreferrer" onClick={onAbriuSite}>
             Abrir vaga no site
           </a>
+          {!emCandidatura(vaga.status) && (
+            <button className="btn candidatei" onClick={() => mudarStatus('CANDIDATADO')}>
+              ✓ Candidatei
+            </button>
+          )}
           <label className="status">
             Situação{' '}
             <select value={vaga.status} onChange={(e) => mudarStatus(e.target.value as Status)}>

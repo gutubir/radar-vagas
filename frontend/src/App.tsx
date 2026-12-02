@@ -123,6 +123,8 @@ export default function App() {
   /** Vaga aberta no site: ao voltar para o Radar, perguntamos se você se candidatou. */
   const abertaNoSite = useRef<{ id: string; quando: number } | null>(null)
   const [perguntarSobre, setPerguntarSobre] = useState<string | null>(null)
+  const [desfazer, setDesfazer] = useState<{ id: string; titulo: string; anterior: Vaga['status'] } | null>(null)
+  const tempoDesfazer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const versao = useRef<string | null>(null)
 
   const recarregar = useCallback(async () => {
@@ -239,6 +241,15 @@ export default function App() {
     .sort((a, b) => new Date(b.etapaDesde ?? 0).getTime() - new Date(a.etapaDesde ?? 0).getTime() || dataParaOrdem(b) - dataParaOrdem(a))
   const porFaixa = (f: Faixa) => visiveis.filter((v) => (v.faixa ?? 'PARCIAL') === f)
   const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && !foraDaBusca(v.status)).length
+  /** Vagas abertas que valem uma candidatura: combinam ou estão quase lá, ainda sem situação, nem velhas. */
+  const paraAplicar = vagas.filter(
+    (v) =>
+      (v.faixa === 'COMBINA' || v.faixa === 'PARCIAL') &&
+      v.modelo !== 'exterior' &&
+      !emCandidatura(v.status) &&
+      !foraDaBusca(v.status) &&
+      !antiga(v),
+  ).length
   const vagaAtual = vagas.find((v) => v.id === selecionada) ?? null
   const vagaPergunta = vagas.find((v) => v.id === perguntarSobre && !emCandidatura(v.status)) ?? null
   const filtrando = local !== 'todos' || fonte !== '' || soNovas || soHoje || busca.trim() !== ''
@@ -251,7 +262,17 @@ export default function App() {
   function linha(v: Vaga) {
     const nova = ehNova(v)
     return (
-      <li key={v.id}>
+      <li key={v.id} className="item-linha">
+        {!emCandidatura(v.status) && (
+          <button
+            className="marcar-candidatei"
+            onClick={() => marcarCandidatei(v)}
+            title="Marcar como candidatei"
+            aria-label={`Marcar como candidatei: ${v.titulo}`}
+          >
+            ✓
+          </button>
+        )}
         <button
           className={`linha ${selecionada === v.id ? 'sel' : ''} st-${v.status.toLowerCase()}`}
           onClick={() => abrir(v)}
@@ -288,6 +309,31 @@ export default function App() {
 
   function aoMudarVaga(v: Vaga) {
     setVagas((todas) => todas.map((x) => (x.id === v.id ? v : x)))
+  }
+
+  /** Um clique na lista (ou no painel): a vaga vai para "Já me candidatei". Dá para desfazer por alguns segundos. */
+  async function marcarCandidatei(v: Vaga) {
+    const anterior = v.status
+    try {
+      aoMudarVaga(await api.status(v.id, 'CANDIDATADO'))
+      clearTimeout(tempoDesfazer.current)
+      setDesfazer({ id: v.id, titulo: v.titulo, anterior })
+      tempoDesfazer.current = setTimeout(() => setDesfazer(null), 8_000)
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+
+  async function desfazerCandidatei() {
+    const d = desfazer
+    setDesfazer(null)
+    clearTimeout(tempoDesfazer.current)
+    if (!d) return
+    try {
+      aoMudarVaga(await api.status(d.id, d.anterior))
+    } catch (e) {
+      setErro((e as Error).message)
+    }
   }
 
   async function responderCandidatura(sim: boolean) {
@@ -358,7 +404,12 @@ export default function App() {
                   </button>
                 </p>
               )}
-              <FontesStatus coleta={coleta} ia={perfil?.iaDisponivel} google={perfil?.googleConfigurado} />
+              <FontesStatus
+                coleta={coleta}
+                paraAplicar={paraAplicar}
+                ia={perfil?.iaDisponivel}
+                google={perfil?.googleConfigurado}
+              />
             </div>
 
             <div className="filtros">
@@ -548,6 +599,17 @@ export default function App() {
         </div>
       )}
 
+      {desfazer && !vagaPergunta && (
+        <div className="aviso-desfazer" role="status">
+          <span>
+            Marquei <strong>{desfazer.titulo}</strong> como candidatei.
+          </span>
+          <button className="link" onClick={desfazerCandidatei}>
+            Desfazer
+          </button>
+        </div>
+      )}
+
       {colando && (
         <ColarVaga
           onFechar={() => setColando(false)}
@@ -577,39 +639,70 @@ export function rotuloStatus(s: Vaga['status']) {
   }[s]
 }
 
-function FontesStatus({ coleta, ia, google }: { coleta: ResultadoColeta | null; ia?: boolean; google?: boolean }) {
+/**
+ * Só o essencial: quantas vagas esperam por você e quando foi a última busca. De onde veio cada vaga fica escondido
+ * atrás de "Mostrar origem das vagas". Só uma fonte que falhou continua aparecendo, porque pede atenção.
+ */
+function FontesStatus({
+  coleta,
+  paraAplicar,
+  ia,
+  google,
+}: {
+  coleta: ResultadoColeta | null
+  paraAplicar: number
+  ia?: boolean
+  google?: boolean
+}) {
+  const [aberto, setAberto] = useState(false)
   const quando = coleta
     ? new Date(coleta.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
     : null
+  const falhas = coleta ? Object.entries(coleta.erros) : []
   return (
-    <p className="fontes">
-      {coleta ? (
-        <>
-          Última busca {quando}:{' '}
+    <div className="fontes">
+      <p className="fontes-resumo">
+        <strong>{paraAplicar}</strong> {paraAplicar === 1 ? 'vaga para você aplicar' : 'vagas para você aplicar'}
+        {' · '}
+        {coleta ? `última busca ${quando}` : 'nenhuma busca feita desde que o Radar abriu'}
+        {falhas.length > 0 && (
+          <span className="fonte falhou" title={falhas.map(([f, msg]) => `${f}: ${msg}`).join('\n')}>
+            {falhas.length === 1 ? `${falhas[0][0]} falhou` : `${falhas.length} fontes falharam`}
+          </span>
+        )}
+        {coleta && (
+          <button className="link" onClick={() => setAberto(!aberto)} aria-expanded={aberto}>
+            {aberto ? 'Esconder origem das vagas' : 'Mostrar origem das vagas'}
+          </button>
+        )}
+      </p>
+      {aberto && coleta && (
+        <p className="fontes-detalhe">
           {Object.entries(coleta.encontradasPorFonte).map(([f, n]) => (
             <span key={f} className="fonte ok">
               {f} {n} vagas
             </span>
           ))}
-          {Object.entries(coleta.erros).map(([f, msg]) => (
+          {falhas.map(([f, msg]) => (
             <span key={f} className="fonte falhou" title={msg}>
               {f} falhou
             </span>
           ))}
-        </>
-      ) : (
-        'Nenhuma busca feita desde que o Radar abriu.'
+          {ia === false && (
+            <span className="fonte falhou" title="Crie o arquivo .env com ANTHROPIC_API_KEY=... na pasta do projeto">
+              IA desligada
+            </span>
+          )}
+          {google === false && (
+            <span
+              className="fonte falhou"
+              title="Crie a chave do JSearch no RapidAPI e coloque JSEARCH_API_KEY=... no .env"
+            >
+              Google (LinkedIn/Indeed) desligado
+            </span>
+          )}
+        </p>
       )}
-      {ia === false && (
-        <span className="fonte falhou" title="Crie o arquivo .env com ANTHROPIC_API_KEY=... na pasta do projeto">
-          IA desligada
-        </span>
-      )}
-      {google === false && (
-        <span className="fonte falhou" title="Crie a chave do JSearch no RapidAPI e coloque JSEARCH_API_KEY=... no .env">
-          Google (LinkedIn/Indeed) desligado
-        </span>
-      )}
-    </p>
+    </div>
   )
 }

@@ -24,7 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Vagas que outro programa salvou em arquivo: cada .json em dados/entrada entra na próxima coleta e depois vai para
  * dados/entrada/lidos. Aceita uma lista de vagas ou um objeto com a lista em "jobs" ou "vagas", com os campos em
- * português ou inglês (titulo/title, empresa/company, local/location, url/link, descricao/description, data/listDate).
+ * português ou inglês (titulo/title, empresa/company, local/location, url/link/jobUrl/job_url,
+ * descricao/description, data/listDate/date_posted). O arquivo do JobSpy (pandas, job_url e date_posted) também serve.
  * Vaga com id "mock-..." é exemplo inventado por alguns raspadores quando o site bloqueia, e fica de fora.
  */
 @Component
@@ -94,7 +95,7 @@ public class ArquivosFonte implements FonteVagas {
             if (campo(j, "id").toLowerCase().startsWith("mock-")) {
                 continue;
             }
-            String url = campo(j, "url", "link", "jobUrl");
+            String url = campo(j, "url", "link", "jobUrl", "job_url");
             String titulo = campo(j, "titulo", "title", "position");
             if (!url.startsWith("http") || titulo.isBlank()) {
                 continue;
@@ -104,10 +105,12 @@ public class ArquivosFonte implements FonteVagas {
             if (linkedin && url.contains("?")) {
                 url = url.substring(0, url.indexOf('?')); // tira os parâmetros de rastreio: o mesmo link, sempre igual
             }
+            // no Indeed o ?jk= é o id da vaga: o link fica como veio
+            String fonte = linkedin ? "linkedin" : host.endsWith("indeed.com") ? "indeed" : "arquivo";
             LocalEscrito local = LocalEscrito.de(campo(j, "local", "location"));
-            out.add(Vaga.nova(linkedin ? "linkedin" : "arquivo", titulo, campo(j, "empresa", "company"),
+            out.add(Vaga.nova(fonte, titulo, campo(j, "empresa", "company"),
                     local.cidade(), local.uf(), local.modelo(), url, campo(j, "descricao", "description"),
-                    data(campo(j, "data", "listDate", "date", "publicadaEm"))));
+                    data(campo(j, "data", "listDate", "date", "date_posted", "publicadaEm"))));
         }
         return out;
     }
