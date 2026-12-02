@@ -41,7 +41,9 @@ uso; `docs/design.md` e `docs/plano.md` contam como o projeto foi planejado.
   Chaves ficam só no `.env` e nunca aparecem no chat. O repositório é público.
 - Não fingir navegador nem burlar proteção contra robôs (LinkedIn, Indeed e afins). Fonte nova só por API ou página
   pública que o `robots.txt` permite. O raspador de LinkedIn que o Rafael roda por conta própria não é integrado nem
-  configurado pelo Claude: o Radar só lê o JSON que ele deixa em `dados/entrada/`.
+  configurado pelo Claude: o Radar só lê o JSON que ele deixa em `dados/entrada/`. As anotações dele de como gera
+  esse arquivo ficam em `dados/entrada/COMO-USAR.txt` (fora do Git; o Radar só lê `.json`). Se ele perguntar o
+  comando, aponte esse arquivo.
 - Nunca digitar código ou senha do Telegram do Rafael; o login é ele que faz.
 - Não ligar a IA paga para currículos sem o Rafael decidir.
 - Teste primeiro (TDD): escreva o teste, veja falhar, implemente, rode a suíte inteira.
