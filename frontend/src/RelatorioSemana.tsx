@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { api, type Relatorio } from './api'
+import { api, type Relatorio, type Trilha } from './api'
 
 const NIVEL = { usa: 'você usa', basico: 'você sabe o básico', estudo: 'você está estudando' }
 
-export function RelatorioSemana() {
+export function RelatorioSemana({ trilha = 'dev' }: { trilha?: Trilha }) {
   const [r, setR] = useState<Relatorio | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
-    api.relatorio().then(setR).catch((e) => setErro((e as Error).message))
-  }, [])
+    setR(null)
+    api.relatorio(trilha).then(setR).catch((e) => setErro((e as Error).message))
+  }, [trilha])
 
   if (erro) return <main className="relatorio"><p className="erro">{erro}</p></main>
   if (!r) return <main className="relatorio"><p className="nota">Carregando…</p></main>

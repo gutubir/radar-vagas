@@ -32,6 +32,12 @@ buscou vagas hoje, busca sozinho.
   link da página, uma por linha; no Lever, o nome da empresa pode vir depois de um espaço) pela API pública de vagas.
   Já vêm Stone, C6, BTG, XP, Inter, QuintoAndar, VTEX, CI&T, Neon e outras. Para achar mais, pesquise no Google
   `site:job-boards.greenhouse.io desenvolvedor júnior` ou `site:jobs.lever.co desenvolvedor júnior`.
+- **Enlizt** (Plooral): sistema de vagas de várias empresas de tecnologia de Florianópolis (ACATE), com uma página por
+  empresa (`empresa.enlizt.me/vagas`). O Radar lê as empresas de `empresas-enlizt.txt` (o código ou o link da página, uma
+  por linha; o nome da empresa pode vir depois de um espaço). A lista traz título e local, e o Radar só abre a página das
+  vagas que passam no filtro e ainda não conhece. Também lê o agregador da ACATE (`enlizt.me/aggregator/acate/positions`),
+  que junta as vagas de várias empresas de tecnologia de Florianópolis numa lista só. Para achar mais empresas, pesquise no
+  Google `site:enlizt.me desenvolvedor`.
 - **Programathor**: site só de vagas de programação. Não tem API: o Radar lê a lista de vagas júnior e a página de
   cada vaga nova, devagar (15 s entre pedidos), porque o site limita os acessos. Se ele pedir para esperar, o Radar
   fica com o que já leu e o resto entra na coleta seguinte.
@@ -47,6 +53,15 @@ buscou vagas hoje, busca sozinho.
 - Só entram vagas de desenvolvimento (ou QA/dados): o Remotar devolve vagas de RH, marketing etc. e o filtro tira.
 - **LinkedIn e Indeed**: bloqueiam leitura automática. A tela tem links de busca já filtrados; achou uma vaga
   boa, use **Colar vaga** (link + texto) e ela entra na lista classificada.
+
+### Trilhas: desenvolvimento e DevOps/Infra
+
+No alto da lista há duas trilhas, que **não se misturam**: *Desenvolvimento, QA e dados* e *DevOps e Infra* (DevOps, SRE,
+infraestrutura, cloud, sysadmin e estágio na área). A tela mostra uma trilha por vez, cada uma com as suas faixas, o seu
+relatório da semana e os seus links de busca. A trilha vem do título da vaga. Vaga de DevOps/Infra não gera aviso no
+celular nem entra na contagem do Windows. Suporte técnico, help desk e atendimento continuam de fora.
+Um roteiro para aprender Docker, CI e AWS com o projeto Controle de Estoque está em
+[docs/guia-devops-controle-de-estoque.md](docs/guia-devops-controle-de-estoque.md).
 
 ### Ligar a IA (opcional)
 

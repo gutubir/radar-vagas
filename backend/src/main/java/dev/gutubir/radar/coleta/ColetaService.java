@@ -5,6 +5,7 @@ import dev.gutubir.radar.match.Classificador;
 import dev.gutubir.radar.perfil.PerfilService;
 import dev.gutubir.radar.tech.ExtratorTech;
 import dev.gutubir.radar.tech.Requisitos;
+import dev.gutubir.radar.vaga.Trilha;
 import dev.gutubir.radar.vaga.Vaga;
 import dev.gutubir.radar.vaga.VagaRepository;
 import java.time.Instant;
@@ -76,7 +77,8 @@ public class ColetaService {
                     if (repo.salvarSeNova(classificada)) {
                         novas++;
                         vagasNovas.add(classificada);
-                        if (classificada.faixa() == dev.gutubir.radar.vaga.Faixa.COMBINA) {
+                        if (classificada.faixa() == dev.gutubir.radar.vaga.Faixa.COMBINA
+                                && Trilha.de(classificada) == Trilha.DEV) {
                             combinam++;
                         }
                     }

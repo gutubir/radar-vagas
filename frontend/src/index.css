@@ -1151,3 +1151,38 @@ code {
   gap: 0.4rem;
   margin: 0.5rem 0 0;
 }
+
+/* Trilhas: desenvolvimento e DevOps/Infra ficam em telas separadas */
+.trilhas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.2rem;
+}
+.trilha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--linha);
+  background: var(--folha);
+  color: var(--tinta);
+  font-weight: 700;
+  cursor: pointer;
+}
+.trilha .contagem {
+  color: var(--tinta-suave);
+}
+.trilha.ligada {
+  background: var(--tinta);
+  border-color: var(--tinta);
+  color: #fff;
+}
+.trilha.ligada .contagem {
+  color: var(--radar);
+}
+.trilha-nota {
+  margin: 0.4rem 0 0;
+  max-width: 52ch;
+}

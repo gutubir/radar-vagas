@@ -15,6 +15,7 @@ import dev.gutubir.radar.salario.EstimadorSalario;
 import dev.gutubir.radar.salario.Salario;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import dev.gutubir.radar.vaga.Status;
+import dev.gutubir.radar.vaga.Trilha;
 import dev.gutubir.radar.vaga.Vaga;
 import dev.gutubir.radar.vaga.VagaRepository;
 import java.nio.file.Files;
@@ -48,7 +49,7 @@ public class VagaController {
 
     /** A vaga com a faixa salarial (informada ou estimada), calculada na hora: muda junto com as regras. */
     public record VagaComSalario(@JsonUnwrapped Vaga vaga, Salario salario, List<VagaRepository.OutroSite> tambemEm,
-            java.time.Instant etapaDesde, List<String> estudando) {}
+            java.time.Instant etapaDesde, List<String> estudando, String trilha) {}
 
     private final VagaRepository repo;
     private final ColetaService coleta;
@@ -89,7 +90,7 @@ public class VagaController {
     private VagaComSalario ver(Vaga v, List<VagaRepository.OutroSite> sites, java.time.Instant etapaDesde,
             Perfil perfil) {
         return new VagaComSalario(v, salarios.estimar(v), sites == null ? List.of() : sites, etapaDesde,
-                perfil == null ? List.of() : perfil.emEstudo(v.obrigatorias()));
+                perfil == null ? List.of() : perfil.emEstudo(v.obrigatorias()), Trilha.de(v).chave());
     }
 
     private Perfil perfilOuNull() {

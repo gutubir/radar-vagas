@@ -48,7 +48,11 @@ export interface Vaga {
   etapaDesde: string | null
   /** Das obrigatórias, as que você marcou como "estudo" no perfil. */
   estudando: string[]
+  /** Desenvolvimento (inclui QA e dados) ou DevOps/infraestrutura: a tela mostra uma trilha por vez. */
+  trilha: Trilha
 }
+
+export type Trilha = 'dev' | 'devops'
 
 /** Cola para a entrevista, montada com o perfil e a vaga. */
 export interface ResumoEntrevista {
@@ -139,6 +143,7 @@ export interface LinkBusca {
   site: string
   rotulo: string
   url: string
+  trilha: Trilha
 }
 
 export interface PerfilInfo {
@@ -188,7 +193,7 @@ export const api = {
   entrevista: (id: string) => pedir<ResumoEntrevista>(`/api/vagas/${id}/entrevista`),
   status: (id: string, status: Status) =>
     pedir<Vaga>(`/api/vagas/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
-  relatorio: () => pedir<Relatorio>('/api/relatorio'),
+  relatorio: (trilha: Trilha = 'dev') => pedir<Relatorio>(`/api/relatorio?trilha=${trilha}`),
   links: () => pedir<LinkBusca[]>('/api/links-busca'),
   perfil: () => pedir<PerfilInfo>('/api/perfil'),
   reclassificar: () => pedir<{ vagas: number }>('/api/perfil/reclassificar', { method: 'POST' }),

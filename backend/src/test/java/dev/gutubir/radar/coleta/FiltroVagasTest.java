@@ -25,6 +25,19 @@ class FiltroVagasTest {
     }
 
     @Test
+    void devopsEInfraJuniorPassamMasSuporteNao() {
+        assertThat(filtro.aceita(v("DevOps Júnior", "", "remoto", "Pipelines e Docker."))).isTrue();
+        assertThat(filtro.aceita(v("Estágio em Infraestrutura de TI", "Florianópolis", "presencial", "Servidores."))).isTrue();
+        assertThat(filtro.aceita(v("Analista Cloud Jr", "", "remoto", "AWS."))).isTrue();
+        // ele quer sair do suporte: helpdesk e atendimento técnico continuam de fora
+        assertThat(filtro.aceita(v("Analista de Suporte Técnico N1", "", "remoto", "Atendimento a usuários."))).isFalse();
+        assertThat(filtro.aceita(v("Técnico de Help Desk", "Florianópolis", "presencial", "Chamados."))).isFalse();
+        // o nível e o local valem para a trilha nova também
+        assertThat(filtro.aceita(v("DevOps Sênior", "", "remoto", "Kubernetes."))).isFalse();
+        assertThat(filtro.aceita(v("DevOps Júnior", "São Paulo", "presencial", "Docker."))).isFalse();
+    }
+
+    @Test
     void vagaPublicadaHaMaisDe60DiasFora() {
         Vaga velha = Vaga.nova("gupy", "Desenvolvedor Júnior", "E", "", "", "remoto", "https://x/velha", "x",
                 java.time.Instant.now().minus(java.time.Duration.ofDays(90)));

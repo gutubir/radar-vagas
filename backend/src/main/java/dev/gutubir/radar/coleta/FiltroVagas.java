@@ -1,5 +1,6 @@
 package dev.gutubir.radar.coleta;
 
+import dev.gutubir.radar.vaga.Trilha;
 import dev.gutubir.radar.vaga.Vaga;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -75,7 +76,7 @@ public class FiltroVagas {
     /** Sites com busca solta (Remotar) devolvem vagas de RH, marketing, design: só fica o que é desenvolvimento. */
     boolean areaDev(Vaga v) {
         String titulo = Textos.normalizar(v.titulo()).replaceAll("[()\\[\\]/|,.\\-—]", " ");
-        return AREA_DEV_TITULO.matcher(titulo).find()
+        return AREA_DEV_TITULO.matcher(titulo).find() || Trilha.de(v) == Trilha.DEVOPS
                 || AREA_DEV_DESCRICAO.matcher(Textos.normalizar(v.descricao())).find();
     }
 
