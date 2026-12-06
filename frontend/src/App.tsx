@@ -102,6 +102,13 @@ function paraAplicarVaga(v: Vaga) {
   )
 }
 
+const CHAVE_TEMA = 'radar.tema'
+type Tema = 'claro' | 'escuro'
+
+function temaAtual(): Tema {
+  return document.documentElement.getAttribute('data-tema') === 'escuro' ? 'escuro' : 'claro'
+}
+
 const CHAVE_TRILHA = 'radar.trilha'
 const TRILHAS: { trilha: Trilha; titulo: string }[] = [
   { trilha: 'dev', titulo: 'Desenvolvimento, QA e dados' },
@@ -116,6 +123,7 @@ function lerVisitaAnterior(): number | null {
 }
 
 export default function App() {
+  const [tema, setTema] = useState<Tema>(temaAtual)
   const [aba, setAba] = useState<Aba>('vagas')
   const [todas, setTodas] = useState<Vaga[]>([])
   const [trilha, setTrilha] = useState<Trilha>(() => (localStorage.getItem(CHAVE_TRILHA) === 'devops' ? 'devops' : 'dev'))
@@ -389,6 +397,18 @@ export default function App() {
           </button>
         </nav>
         <div className="acoes-topo">
+          <button
+            className="btn secundario"
+            aria-pressed={tema === 'escuro'}
+            onClick={() => {
+              const novo: Tema = tema === 'escuro' ? 'claro' : 'escuro'
+              document.documentElement.setAttribute('data-tema', novo)
+              localStorage.setItem(CHAVE_TEMA, novo)
+              setTema(novo)
+            }}
+          >
+            {tema === 'escuro' ? 'Modo claro' : 'Modo escuro'}
+          </button>
           <button className="btn secundario" onClick={() => setColando(true)}>
             Colar vaga
           </button>

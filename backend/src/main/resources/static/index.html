@@ -5,8 +5,18 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Radar de Vagas</title>
-    <script type="module" crossorigin src="/assets/index-B1B4G49A.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DiEkSlef.css">
+    <script>
+      // Aplica o tema antes de desenhar a tela, para não piscar branco no modo escuro.
+      try {
+        var t = localStorage.getItem('radar.tema')
+        if (t !== 'claro' && t !== 'escuro') {
+          t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
+        }
+        document.documentElement.setAttribute('data-tema', t)
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="/assets/index-B5Pq2gYQ.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-rBYJxuNe.css">
   </head>
   <body>
     <div id="root"></div>

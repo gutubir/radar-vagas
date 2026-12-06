@@ -12,6 +12,21 @@
   --fora: #737d90;
   --fora-claro: #eef0f4;
   --erro: #b3261e;
+  --erro-claro: #fde8e6;
+  /* superfícies escuras fixas (topo, botão principal, selos) e o que vai escrito sobre elas */
+  --forte: #16223a;
+  --sobre-radar: #16223a;
+  --sobre-combina: #ffffff;
+  --realce: #e4ecff;
+  --realce-texto: #24407a;
+  --hover: #f5f7fa;
+  --campo: #fbfcfd;
+  --campo-leitura: #f7f9fb;
+  --barra-fora: #b3bbc9;
+  --tracejado: #b8c2d1;
+  --raia-candidatado-clara: #e4e9f2;
+  --encerrada: #eeeeee;
+  color-scheme: light;
 
   --titulo: 'Bricolage Grotesque', 'Segoe UI', sans-serif;
   --texto: 'Atkinson Hyperlegible', 'Segoe UI', sans-serif;
@@ -22,6 +37,36 @@
   color: var(--tinta);
   background: var(--fundo);
   -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- modo escuro ---------- */
+
+:root[data-tema='escuro'] {
+  --fundo: #0e1420;
+  --folha: #172033;
+  --tinta: #e6ebf4;
+  --tinta-suave: #a1aec6;
+  --linha: #2c3852;
+  --combina: #4fc79c;
+  --combina-claro: #11352a;
+  --parcial: #e3aa4b;
+  --parcial-claro: #3a2c10;
+  --fora: #8d98ad;
+  --fora-claro: #232d43;
+  --erro: #ff9a90;
+  --erro-claro: #3d1b19;
+  --forte: #202d4b;
+  --sobre-combina: #06231a;
+  --realce: #1d2c52;
+  --realce-texto: #adc3f7;
+  --hover: #1d2840;
+  --campo: #121a2b;
+  --campo-leitura: #121a2b;
+  --barra-fora: #56617a;
+  --tracejado: #3d4968;
+  --raia-candidatado-clara: #232d43;
+  --encerrada: #2a3550;
+  color-scheme: dark;
 }
 
 * {
@@ -68,7 +113,7 @@ code {
   align-items: center;
   gap: 2rem;
   padding: 0.75rem 1.5rem;
-  background: var(--tinta);
+  background: var(--forte);
   color: #fff;
 }
 
@@ -130,7 +175,7 @@ code {
 
 .topo .btn.primario {
   background: var(--radar);
-  color: var(--tinta);
+  color: var(--sobre-radar);
 }
 
 /* ---------- botões ---------- */
@@ -154,7 +199,7 @@ code {
 }
 
 .btn.primario {
-  background: var(--tinta);
+  background: var(--forte);
   color: #fff;
 }
 
@@ -181,7 +226,7 @@ code {
 }
 
 .faixa-erro {
-  background: #fde8e6;
+  background: var(--erro-claro);
   color: var(--erro);
   padding: 0.75rem 1.5rem;
 }
@@ -235,7 +280,7 @@ code {
   color: var(--combina);
 }
 .fonte.falhou {
-  background: #fde8e6;
+  background: var(--erro-claro);
   color: var(--erro);
 }
 
@@ -282,7 +327,7 @@ code {
 }
 .raia-candidatado {
   --cor: var(--tinta);
-  --cor-clara: #e4e9f2;
+  --cor-clara: var(--raia-candidatado-clara);
 }
 
 .raia-cabeca {
@@ -346,7 +391,7 @@ code {
 }
 
 .linha:hover {
-  background: #f5f7fa;
+  background: var(--hover);
 }
 
 .linha.sel {
@@ -440,12 +485,12 @@ code {
   background: var(--fora-claro);
 }
 .selo-candidatado {
-  background: var(--tinta);
+  background: var(--forte);
   color: #fff;
 }
 .selo-preparada {
-  background: #e4ecff;
-  color: #24407a;
+  background: var(--realce);
+  color: var(--realce-texto);
 }
 .st-descartada .linha-titulo,
 .st-encerrada .linha-titulo {
@@ -455,7 +500,7 @@ code {
 
 .buscar-fora {
   padding: 1rem;
-  border: 1px dashed #b8c2d1;
+  border: 1px dashed var(--tracejado);
   border-radius: 4px;
 }
 .buscar-fora h2 {
@@ -578,7 +623,7 @@ code {
 }
 
 .avisos {
-  background: #fde8e6;
+  background: var(--erro-claro);
   color: var(--erro);
   border-radius: 4px;
   padding: 0.6rem 0.6rem 0.6rem 1.8rem;
@@ -605,7 +650,7 @@ code {
   padding: 0.6rem;
   border: 1px solid var(--linha);
   border-radius: 6px;
-  background: #fbfcfd;
+  background: var(--campo);
   line-height: 1.5;
   resize: vertical;
 }
@@ -649,7 +694,7 @@ code {
   white-space: pre-wrap;
   font-family: var(--texto);
   font-size: 0.92rem;
-  background: #f7f9fb;
+  background: var(--campo-leitura);
   padding: 1rem;
   border-radius: 4px;
   max-width: 75ch;
@@ -663,6 +708,7 @@ code {
   padding: 1.5rem;
   width: min(640px, 92vw);
   color: var(--tinta);
+  background: var(--folha);
 }
 .dialogo::backdrop {
   background: rgba(22, 34, 58, 0.55);
@@ -805,7 +851,7 @@ code {
   background: var(--parcial);
 }
 .p-fora {
-  background: #b3bbc9;
+  background: var(--barra-fora);
 }
 .semana-rotulo {
   text-align: center;
@@ -834,7 +880,7 @@ code {
   background: var(--parcial);
 }
 .l-fora::before {
-  background: #b3bbc9;
+  background: var(--barra-fora);
 }
 
 /* ---------- telas menores ---------- */
@@ -892,7 +938,7 @@ code {
 .selo-nova {
   display: inline-block;
   background: var(--radar);
-  color: var(--tinta);
+  color: var(--sobre-radar);
   font-size: 0.75rem;
   font-weight: 700;
   border-radius: 999px;
@@ -926,7 +972,7 @@ code {
   border-left: 0;
 }
 .atalho.ligado {
-  background: var(--tinta);
+  background: var(--forte);
   color: #fff;
 }
 .atalho:focus-visible {
@@ -944,12 +990,12 @@ code {
 /* Etapas da candidatura */
 .selo-teste,
 .selo-entrevista {
-  background: #e4ecff;
-  color: #24407a;
+  background: var(--realce);
+  color: var(--realce-texto);
 }
 .selo-proposta {
   background: var(--combina);
-  color: #fff;
+  color: var(--sobre-combina);
 }
 .selo-recusado {
   background: var(--fora-claro);
@@ -1055,7 +1101,7 @@ code {
 }
 
 .selo-encerrada {
-  background: #eee;
+  background: var(--encerrada);
   color: var(--tinta-suave);
 }
 
@@ -1105,7 +1151,7 @@ code {
 }
 .btn.candidatei:hover {
   background: var(--combina);
-  color: #fff;
+  color: var(--sobre-combina);
 }
 
 .aviso-desfazer {
@@ -1117,7 +1163,7 @@ code {
   align-items: center;
   gap: 1rem;
   max-width: min(520px, calc(100vw - 2rem));
-  background: var(--tinta);
+  background: var(--forte);
   color: #fff;
   border-radius: 6px;
   padding: 0.7rem 1rem;
@@ -1175,8 +1221,8 @@ code {
   color: var(--tinta-suave);
 }
 .trilha.ligada {
-  background: var(--tinta);
-  border-color: var(--tinta);
+  background: var(--forte);
+  border-color: var(--forte);
   color: #fff;
 }
 .trilha.ligada .contagem {
