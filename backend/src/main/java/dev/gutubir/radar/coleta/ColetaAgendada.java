@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Coleta às 8h com o app aberto, e ao abrir o app se ainda não coletou hoje (PC desligado às 8h). Depois confere
+ * Coleta às 8h e às 18h com o app aberto, e ao abrir o app se ainda não coletou hoje (PC desligado às 8h). Depois confere
  * quais vagas saíram do ar.
  */
 @Component
@@ -37,7 +37,7 @@ public class ColetaAgendada {
         this.encerradas = encerradas;
     }
 
-    @Scheduled(cron = "0 0 8 * * *", zone = "America/Sao_Paulo")
+    @Scheduled(cron = "0 0 8,18 * * *", zone = "America/Sao_Paulo")
     public void diaria() {
         ResultadoColeta r = coleta.coletar();
         notificacao.avisar(r, true);
