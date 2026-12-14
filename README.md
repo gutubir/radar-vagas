@@ -32,6 +32,10 @@ buscou vagas hoje, busca sozinho.
   link da página, uma por linha; no Lever, o nome da empresa pode vir depois de um espaço) pela API pública de vagas.
   Já vêm Stone, C6, BTG, XP, Inter, QuintoAndar, VTEX, CI&T, Neon e outras. Para achar mais, pesquise no Google
   `site:job-boards.greenhouse.io desenvolvedor júnior` ou `site:jobs.lever.co desenvolvedor júnior`.
+- **Workable**: sistema de vagas com página por empresa (`apply.workable.com/empresa`). O Radar lê as empresas de
+  `empresas-workable.txt` (o código ou o link da página, uma por linha, com o nome depois de um espaço se quiser) pela
+  API pública de vagas e só guarda as do Brasil. A lista começa vazia: pesquise no Google
+  `site:apply.workable.com desenvolvedor júnior brasil` e acrescente as empresas que achar.
 - **Enlizt** (Plooral): sistema de vagas de várias empresas de tecnologia de Florianópolis (ACATE), com uma página por
   empresa (`empresa.enlizt.me/vagas`). O Radar lê as empresas de `empresas-enlizt.txt` (o código ou o link da página, uma
   por linha; o nome da empresa pode vir depois de um espaço). A lista traz título e local, e o Radar só abre a página das
